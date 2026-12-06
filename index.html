@@ -694,10 +694,10 @@
       </div>
     </section>
 
-    <!-- 4. TRUE-TO-FORM Engineering Drawing (Auto-Generated Live!) -->
-    <section class="card" aria-label="True-to-Form Drawing">
+    <!-- 4. Engineering Drawing (Auto-Generated Live!) -->
+    <section class="card" aria-label="Bend Drawing">
       <div class="card-head no-print">
-        <h2 class="card-title">True-to-Form Drawing <span class="badge good" id="scaleBadge" hidden>1:1 Exact Angle</span></h2>
+        <h2 class="card-title">Bend Drawing <span class="badge good" id="scaleBadge" hidden>Angle Shown to Scale</span></h2>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn sm sec" id="gridToggleBtn" title="Toggle reference grid">Grid: On</button>
           <button type="button" class="btn sm sec" id="flipBtn" title="Flip bend orientation up/down">Flip ↑/↓</button>
@@ -707,7 +707,7 @@
 
       <div id="bSketchWrap">
         <div class="empty-sketch" id="emptySketch">
-          <p>Enter <b>Pipe OD</b> and <b>Outside Arc / Inside Arc</b> above — your true-to-form engineering drawing generates live automatically.</p>
+          <p>Enter <b>Pipe OD</b> and <b>Outside Arc / Inside Arc</b> above — your drawing generates live automatically.</p>
           <div class="preset-row">
             <button type="button" class="btn sm sec" data-sample="90">Try 90.9° (18" OD)</button>
             <button type="button" class="btn sm sec" data-sample="45">Try 45.0° (24" OD)</button>
@@ -788,7 +788,7 @@
 <div class="modal-bg center" id="fsModal" hidden role="dialog" aria-modal="true" aria-label="Full screen bend drawing">
   <div class="modal-box wide">
     <div class="modal-top">
-      <strong style="font-size:15px;color:#0f2942">True-to-Form Engineering Drawing</strong>
+      <strong style="font-size:15px;color:#0f2942">Bend Drawing — Angle Shown to Scale</strong>
       <div style="display:flex;gap:8px">
         <button type="button" class="btn sm info" id="fsShareBtn">Share JPG</button>
         <button type="button" class="btn sm sec" id="fsCloseBtn" style="color:#0f172a;background:#f1f5f9;border-color:#cbd5e1">Close ✕</button>
@@ -1710,7 +1710,7 @@ function drawBendSketch(){
 
   // Special case: Straight pipe (Δ ≈ 0°)
   if(v.deg < 0.05){
-    sb.hidden = false; sb.textContent = '1:1 Straight Pipe'; sb.className = 'badge good';
+    sb.hidden = false; sb.textContent = 'Angle Shown to Scale'; sb.className = 'badge good';
     const cy = 210, ph = 38;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Straight pipe sketch">
       <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>${gridSVG(W,H)}
@@ -2081,15 +2081,10 @@ function drawBendSketch(){
 
   // Scale status badge
   sb.hidden = false;
-  if(exactRadius){
-    sb.textContent = '1:1 True Scale · Exact Angle';
-    sb.className = 'badge good';
-  } else {
-    sb.textContent = 'Exact Angle · Radius Scaled';
-    sb.className = 'badge info';
-  }
+  sb.textContent = 'Angle Shown to Scale';
+  sb.className = 'badge good';
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="True-to-form ${F1(v.deg)} degree bend drawing">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${F1(v.deg)} degree bend drawing — Angle Shown to Scale">
     <defs>
       <marker id="arw" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#0f2942"/></marker>
       <marker id="arwB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#1d4ed8"/></marker>
@@ -2125,7 +2120,7 @@ function drawBendSketch(){
     ${leader(pIn, ancIn, '#1d4ed8')}
     <text x="${F1(pIn[0])}" y="${F1(pIn[1])}" text-anchor="middle" font-size="12" font-weight="800" fill="#1d4ed8" ${halo}>${esc(txtI)}</text>
     ${v.quad ? clockInsetSVG(v.quad.phi, W) : ''}
-    <text x="${W - 10}" y="${H - 9}" text-anchor="end" font-size="9.5" font-weight="700" fill="#94a3b8">${exactRadius ? 'TRUE TO SCALE · EXACT ANGLE' : 'EXACT ANGLE · RADIUS SCALED FOR FIT'}</text>
+    <text x="${W - 10}" y="${H - 9}" text-anchor="end" font-size="10" font-weight="700" fill="#64748b">Angle Shown to Scale</text>
   </svg>`;
 
   renderSketchShell(sk, mm, 'CALCULATED BEND ANGLE', svg, singlePanel(v));
@@ -2202,7 +2197,7 @@ function drawMulti3D(){
   });
 
   const sb = $('#scaleBadge');
-  sb.hidden = false; sb.textContent = 'True 3-D Orthographic'; sb.className = 'badge good';
+  sb.hidden = false; sb.textContent = 'Angle Shown to Scale'; sb.className = 'badge good';
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="True 3-D rolled bend views">
     <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>${gridSVG(W, H)}
@@ -2389,7 +2384,7 @@ function drawMultiSketch(){
   const labels = LB.map(l => `<text x="${F1(l.x)}" y="${F1(l.y)}" text-anchor="${l.anchor}" font-size="${l.size}" font-weight="${l.weight}" fill="${l.fill}" ${halo}>${esc(l.txt)}</text>`).join('');
 
   const sb = $('#scaleBadge');
-  sb.hidden = false; sb.textContent = '1:1 True Scale · Multi-Feature'; sb.className = 'badge good';
+  sb.hidden = false; sb.textContent = 'Angle Shown to Scale'; sb.className = 'badge good';
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Multi-feature bend sketch">
     <defs>
@@ -2407,6 +2402,7 @@ function drawMultiSketch(){
     ${piSvg}
     ${radSvg}
     ${labels}
+    <text x="${W - 10}" y="${H - 9}" text-anchor="end" font-size="10" font-weight="700" fill="#64748b">Angle Shown to Scale</text>
   </svg>`;
 
   const panel = `<div class="fv-row"><span>Pipe OD</span><b>${esc(fmtU(OD))}</b></div>` +
