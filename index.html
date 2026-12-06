@@ -569,8 +569,8 @@
         </div>
       </div>
 
-      <div class="row mt">
-        <div class="field">
+      <div class="flex-row mt">
+        <div class="field" id="bModeCol" hidden>
           <label class="lbl">Bend Configuration</label>
           <div class="segwrap" id="bMode">
             <button type="button" class="seg active" data-m="one">Single Elbow</button>
@@ -2724,12 +2724,14 @@ function loadDraft(){
       $('#bNFeat').value = FEATS.length;
     }
     if(d.meth === 'quad') setMeth('quad', true);
-    if(d.mode === 'multi') setMode('multi', true);
+    if(ENABLE_MULTI_FEATURE && d.mode === 'multi') setMode('multi', true);
     return true;
   }catch(e){ return false; }
 }
 
 /* ── UI Mode & Method Switchers ── */
+const ENABLE_MULTI_FEATURE = false; // Set to true to re-enable Multiple Features mode
+if($('#bModeCol')) $('#bModeCol').hidden = !ENABLE_MULTI_FEATURE;
 function showRows(){
   $('#bArcRow').hidden = BMODE === 'multi' || BMETH === 'quad';
   $('#bQuadRow').hidden = BMODE === 'multi' || BMETH !== 'quad';
@@ -2743,6 +2745,7 @@ function setMeth(m, silent){
   if(!silent){ computeBend(); saveDraft(); }
 }
 function setMode(m, silent){
+  if(!ENABLE_MULTI_FEATURE) m = 'one';
   BMODE = m;
   $$('#bMode .seg').forEach(s => s.classList.toggle('active', s.dataset.m === m));
   $('#bMulti').hidden = m !== 'multi';
