@@ -580,20 +580,20 @@
         <div class="field" id="bMethRow">
           <label class="lbl">Measurement Method</label>
           <div class="segwrap" id="bMeth">
-            <button type="button" class="seg active" data-m="pair">Outer &amp; Inner</button>
+            <button type="button" class="seg active" data-m="pair">Outside &amp; Inside</button>
             <button type="button" class="seg" data-m="quad">4 Arcs (Rolled)</button>
           </div>
         </div>
       </div>
 
-      <!-- Single: Outer & Inner Arc -->
+      <!-- Single: Outside Arc & Inside Arc -->
       <div class="row mt" id="bArcRow">
         <div class="field">
-          <label class="lbl" for="bOuter">Outer (Crown) Arc, GW–GW (<span class="arcU">in</span>)</label>
+          <label class="lbl" for="bOuter">Outside Arc, GW–GW (<span class="arcU">in</span>)</label>
           <input type="text" id="bOuter" inputmode="decimal" placeholder="e.g. 56.40" autocomplete="off"/>
         </div>
         <div class="field">
-          <label class="lbl" for="bInner">Inner (Belly) Arc, GW–GW (<span class="arcU">in</span>)</label>
+          <label class="lbl" for="bInner">Inside Arc, GW–GW (<span class="arcU">in</span>)</label>
           <input type="text" id="bInner" inputmode="decimal" placeholder="e.g. 27.75" autocomplete="off"/>
         </div>
       </div>
@@ -707,7 +707,7 @@
 
       <div id="bSketchWrap">
         <div class="empty-sketch" id="emptySketch">
-          <p>Enter <b>Pipe OD</b> and <b>Outer / Inner Arcs</b> above — your true-to-form engineering drawing generates live automatically.</p>
+          <p>Enter <b>Pipe OD</b> and <b>Outside Arc / Inside Arc</b> above — your true-to-form engineering drawing generates live automatically.</p>
           <div class="preset-row">
             <button type="button" class="btn sm sec" data-sample="90">Try 90.9° (18" OD)</button>
             <button type="button" class="btn sm sec" data-sample="45">Try 45.0° (24" OD)</button>
@@ -718,7 +718,7 @@
       </div>
 
       <div class="note no-print" style="margin-top:10px">
-        <code>Δ = (Outer − Inner) ÷ OD</code> [rad] · <code>Included = 180° − Δ</code> · <code>R = (Outer + Inner) ÷ 2Δ</code> · <code>Take-off = R × tan(Δ/2)</code>
+        <code>Δ = (Outside Arc − Inside Arc) ÷ OD</code> [rad] · <code>Included = 180° − Δ</code> · <code>R = (Outside Arc + Inside Arc) ÷ 2Δ</code> · <code>Take-off = R × tan(Δ/2)</code>
       </div>
     </section>
 
@@ -937,7 +937,7 @@ let QUAD = null;
 let FEATS = [];
 let SHOW_GRID = true;
 let FLIP_Y = false;
-let BEND_METHOD = 'Field measurements: 1) OD  2) Inside arc, girth weld to girth weld  3) Outside arc, girth weld to girth weld';
+let BEND_METHOD = 'Field measurements: 1) OD  2) Inside Arc, girth weld to girth weld  3) Outside Arc, girth weld to girth weld';
 
 const uDef = () => U_DEF[UNIT];
 const uLab = () => U_DEF[UNIT].lab;
@@ -955,19 +955,21 @@ function fmtUs(inch, dec){
   const v = toU(inch);
   return (v >= 0 ? '+' : '') + v.toFixed(dec === undefined ? U_DEF[UNIT].d : dec) + ' ' + uLab();
 }
-function ftIn(inch){
-  const sign = inch < 0 ? '-' : '';
-  const a = Math.abs(inch);
-  let ft = Math.floor(a / 12);
-  let rem = Math.round((a - ft * 12) * 10) / 10;
-  if(rem >= 12){ ft += 1; rem -= 12; }
-  return `${sign}${ft}'-${rem.toFixed(1)}"`;
+function decFt(inch){
+  return (inch / 12).toFixed(2) + ' ft';
+}
+function decFtSigned(inch){
+  const v = inch / 12;
+  return (v >= 0 ? '+' : '') + v.toFixed(2) + ' ft';
 }
 function lenStr(inch){
-  return isImp() ? `${ftIn(inch)} (${F2(inch)} in)` : fmtU(inch);
+  return isImp() ? `${decFt(inch)} (${F2(inch)} in)` : fmtU(inch);
 }
 function lenStrCompact(inch){
-  return isImp() ? ftIn(inch) : fmtU(inch);
+  return isImp() ? decFt(inch) : fmtU(inch);
+}
+function devStr(inch){
+  return isImp() ? `${decFtSigned(inch)} (${fmtUs(inch)})` : fmtUs(inch);
 }
 
 /* ── Per-Feature Details (FID, Measured OD, AWT, MAOP stamp + stamp photos) ── */
@@ -1260,8 +1262,8 @@ function renderFeats(){
         </div>` : ''}
       </div>
       <div class="row ${f.type === 'quad' ? 'cols-4' : f.type === 'pup' ? 'cols-1' : ''}">
-        ${arcs ? `<div class="field"><label class="lbl">Outer Arc (<span class="arcU">${al}</span>)</label><input type="text" data-k="o" inputmode="decimal" value="${esc(f.o)}"/></div>
-        <div class="field"><label class="lbl">Inner Arc (<span class="arcU">${al}</span>)</label><input type="text" data-k="i" inputmode="decimal" value="${esc(f.i)}"/></div>` : ''}
+        ${arcs ? `<div class="field"><label class="lbl">Outside Arc (<span class="arcU">${al}</span>)</label><input type="text" data-k="o" inputmode="decimal" value="${esc(f.o)}"/></div>
+        <div class="field"><label class="lbl">Inside Arc (<span class="arcU">${al}</span>)</label><input type="text" data-k="i" inputmode="decimal" value="${esc(f.i)}"/></div>` : ''}
         ${f.type === 'quad' ? ['12','3','6','9'].map(c => `<div class="field"><label class="lbl">${c}:00 (<span class="arcU">${al}</span>)</label><input type="text" data-k="q${c}" inputmode="decimal" value="${esc(f['q'+c])}"/></div>`).join('') : ''}
         ${f.type === 'pup' ? `<div class="field"><label class="lbl">Length GW–GW (<span class="arcU">${al}</span>)</label><input type="text" data-k="len" inputmode="decimal" value="${esc(f.len)}"/></div>` : ''}
         ${f.type === 'miter' ? `<div class="field"><label class="lbl">Angle (°)</label><input type="text" data-k="ang" inputmode="decimal" value="${esc(f.ang)}"/></div>
@@ -1329,10 +1331,10 @@ function readFeats(k, odIn){
       return;
     }
     const o = num(f.o), i = num(f.i);
-    if(o === null || i === null){ missing = missing || 'Feature #' + n + ' outer & inner arcs'; return; }
+    if(o === null || i === null){ missing = missing || 'Feature #' + n + ' Outside Arc & Inside Arc'; return; }
     const O = o * k, I = i * k, d = O - I;
     const bad = O <= 0 || I <= 0 ? 'arc lengths must be > 0.'
-              : d <= 0 ? 'outer (crown) arc must be longer than inner (belly) arc.'
+              : d <= 0 ? 'Outside Arc must be longer than Inside Arc.'
               : (d / odIn) * R2D > 180 ? 'result exceeds 180° — re-check arcs & OD.' : '';
     if(bad){ err = err || 'Feature #' + n + ': ' + bad; return; }
     const r = d / odIn, R = (O + I) / (2 * r);
@@ -1378,7 +1380,7 @@ function computeBend(){
   bWarn(odIn);
 
   const bad = outer <= 0 || inner <= 0 ? 'Arc lengths must be greater than 0.'
-            : diff < 0 ? 'Outer (crown) arc must be longer than inner (belly) arc — check which is which.'
+            : diff < 0 ? 'Outside Arc must be longer than Inside Arc — check which is which.'
             : (diff / odIn) * R2D > 180.05 ? 'Result exceeds 180° — re-check the arcs and pipe OD.' : '';
   if(bad){
     bErr(bad);
@@ -1415,8 +1417,8 @@ function computeBend(){
     $('#bTakeoffDist').textContent = takeoffDist !== null ? 'Take-off: ' + lenStrCompact(takeoffDist) : '180° Return (parallel legs)';
 
     if(isImp()){
-      $('#bRadVal').textContent = ftIn(R);
-      $('#bRadMult').textContent = `${F2(R / 12)} ft · ${F2(R)} in (${F2(odMult)} × OD)`;
+      $('#bRadVal').textContent = decFt(R);
+      $('#bRadMult').textContent = `${F2(R)} in (${F2(odMult)} × OD)`;
     } else {
       $('#bRadVal').textContent = fmtU(R);
       $('#bRadMult').textContent = `(${F2(odMult)} × OD)`;
@@ -1439,7 +1441,7 @@ function computeBend(){
       BEND.expRadStr = lenStr(expR);
       BEND.devIn = devIn;
       BEND.ok = ok;
-      $('#bRadBadge').innerHTML = `<span class="badge ${ok ? 'good' : 'warn'}">${ok ? '✓' : '⚠'} ${fmtUs(devIn)} vs ${mult}D</span>`;
+      $('#bRadBadge').innerHTML = `<span class="badge ${ok ? 'good' : 'warn'}">${ok ? '✓' : '⚠'} ${isImp() ? decFtSigned(devIn) : fmtUs(devIn)} vs ${mult}D</span>`;
     } else {
       $('#bRadBadge').innerHTML = '';
     }
@@ -1447,7 +1449,7 @@ function computeBend(){
 
   BEND_METHOD = QUAD
     ? 'Field measurements: 1) OD  2) Arcs at 12, 3, 6 & 9 o\'clock, GW to GW (12:00 by level, looking downstream)'
-    : 'Field measurements: 1) OD  2) Inside (belly) arc, GW to GW  3) Outside (crown) arc, GW to GW';
+    : 'Field measurements: 1) OD  2) Inside Arc, GW to GW  3) Outside Arc, GW to GW';
 
   $('#detailsCard').hidden = false;
   $('#elbowCheck').hidden = false;
@@ -1527,14 +1529,14 @@ function computeMulti(){
       const bad = f.quad && f.quad.closePct > 1;
       const sub = (a, b, c) => `<div class="kv sub"><span>${a}</span><b${c ? ' style="color:' + c + '"' : ''}>${b}</b></div>`;
       const arcs = f.type === 'quad'
-        ? sub('Arcs 12/3/6/9', f.quad.raw.map(F2).join(' / ') + ' ' + u) + sub('Outer / Inner (solved)', F2(f.outerRaw) + ' / ' + F2(f.innerRaw) + ' ' + u)
-        : sub('Outer / Inner arc', F2(f.outerRaw) + ' / ' + F2(f.innerRaw) + ' ' + u);
+        ? sub('Arcs 12/3/6/9', f.quad.raw.map(F2).join(' / ') + ' ' + u) + sub('Outside Arc / Inside Arc (from 4 arcs)', F2(f.outerRaw) + ' / ' + F2(f.innerRaw) + ' ' + u)
+        : sub('Outside Arc / Inside Arc', F2(f.outerRaw) + ' / ' + F2(f.innerRaw) + ' ' + u);
       html = `<div class="kv" style="margin-top:6px"><span><b style="color:var(--ink)">#${f.n} ${t}${dir}</b></span><b style="color:var(--accent)">${F2(f.deg)}°</b></div>` +
         arcs +
         sub('Included angle', F2(180 - f.deg) + '°') +
         sub('Centerline radius', f.radStr + ' (' + F2(f.odMult) + 'D)' + (f.ok === undefined ? '' : f.ok ? ' ✓' : ' ⚠'), f.ok === false ? 'var(--warn)' : '') +
         (f.deg < 179.5 ? sub('Take-off distance', lenStr(f.R * Math.tan(f.deg * D2R / 2))) : '') +
-        (f.type === 'quad' ? sub('Crown position', clockStr(f.phi) + ' (looking downstream)') + sub('Closure (12+6 vs 3+9)', F2(f.quad.close) + ' ' + u + ' (' + F1(f.quad.closePct) + '%)' + (bad ? ' — re-measure' : ' ✓'), bad ? 'var(--warn)' : '') : '');
+        (f.type === 'quad' ? sub('Outside Arc position', clockStr(f.phi) + ' (looking downstream)') + sub('Closure (12+6 vs 3+9)', F2(f.quad.close) + ' ' + u + ' (' + F1(f.quad.closePct) + '%)' + (bad ? ' — re-measure' : ' ✓'), bad ? 'var(--warn)' : '') : '');
     }
     return html + detSubsHTML(FEATS[f.n - 1].det || newDet(), (FEATS[f.n - 1].det || {}).fid);
   }).join('') +
@@ -1559,11 +1561,11 @@ function singleData(v){
   const u = v.unit, inp = [], res = [], roll = [], nom = [];
   if(v.quad){
     inp.push(['Arcs 12 / 3 / 6 / 9', v.quad.raw.map(F2).join(' / ') + ' ' + u]);
-    inp.push(['Outer arc (solved)', F2(v.outerRaw) + ' ' + u]);
-    inp.push(['Inner arc (solved)', F2(v.innerRaw) + ' ' + u]);
+    inp.push(['Outside Arc (from 4 arcs)', F2(v.outerRaw) + ' ' + u]);
+    inp.push(['Inside Arc (from 4 arcs)', F2(v.innerRaw) + ' ' + u]);
   } else {
-    inp.push(['Outer arc (crown)', F2(v.outerRaw) + ' ' + u]);
-    inp.push(['Inner arc (belly)', F2(v.innerRaw) + ' ' + u]);
+    inp.push(['Outside Arc', F2(v.outerRaw) + ' ' + u]);
+    inp.push(['Inside Arc', F2(v.innerRaw) + ' ' + u]);
   }
   inp.push(['Pipe OD', fmtU(v.odIn)]);
   legLines(v).forEach(x => { const i = x.indexOf(': '); inp.push([x.slice(0, i), x.slice(i + 2)]); });
@@ -1578,7 +1580,7 @@ function singleData(v){
     }
   }
   if(v.quad){
-    roll.push(['Crown clock position', clockStr(v.quad.phi) + ' (downstream)', 'b']);
+    roll.push(['Outside Arc clock position', clockStr(v.quad.phi) + ' (downstream)', 'b']);
     if(v.parts) roll.push(['Outgoing pipe (level in)', upDn(v.parts.up) + ' · ' + lfRt(v.parts.left)]);
     roll.push(['Closure (12+6 vs 3+9)', F2(v.quad.close) + ' ' + u + ' (' + F1(v.quad.closePct) + '%)' + (v.quad.closePct > 1 ? ' ⚠' : ' ✓'), v.quad.closePct > 1 ? 'o' : 'n']);
   }
@@ -1586,7 +1588,7 @@ function singleData(v){
     const ok = Math.abs(v.devIn) <= 0.05 * v.expMult * v.odIn;
     nom.push(['Nominal class', v.elbowClass]);
     nom.push(['Expected CL radius', v.expRadStr + ' (' + F2(v.expMult) + 'D)']);
-    nom.push(['Deviation', fmtUs(v.devIn) + ' (' + (v.devIn >= 0 ? '+' : '') + F2(v.devIn / v.odIn) + 'D)' + (ok ? ' ✓' : ' ⚠'), ok ? 'g' : 'o']);
+    nom.push(['Deviation', devStr(v.devIn) + ' (' + (v.devIn >= 0 ? '+' : '') + F2(v.devIn / v.odIn) + 'D)' + (ok ? ' ✓' : ' ⚠'), ok ? 'g' : 'o']);
   }
   return { inp, res, roll, nom };
 }
@@ -1629,8 +1631,8 @@ function multiLines(v){
     const dir = f.n > 1 && f.deg > 0 && f.type !== 'quad' ? (f.s > 0 ? ', same way' : ', opposite way') : '';
     if(f.type === 'pup') L.push('#' + f.n + ' ' + t + ': ' + F2(f.lenRaw) + ' ' + u);
     else if(f.type === 'miter') L.push('#' + f.n + ' ' + t + ': Δ ' + F1(f.deg) + '°' + dir + (f.lenRaw ? ', ' + F2(f.lenRaw) + ' ' + u : ''));
-    else if(f.type === 'quad') L.push('#' + f.n + ' ' + t + ': Δ ' + F1(f.deg) + '°, crown ' + clockStr(f.phi) + ', R ' + f.radStr + ' (' + F2(f.odMult) + 'D)');
-    else L.push('#' + f.n + ' ' + t + ': Δ ' + F1(f.deg) + '°' + dir + ', R ' + f.radStr + ' (' + F2(f.odMult) + 'D), outer ' + F2(f.outerRaw) + ' / inner ' + F2(f.innerRaw) + ' ' + u);
+    else if(f.type === 'quad') L.push('#' + f.n + ' ' + t + ': Δ ' + F1(f.deg) + '°, Outside Arc ' + clockStr(f.phi) + ', R ' + f.radStr + ' (' + F2(f.odMult) + 'D)');
+    else L.push('#' + f.n + ' ' + t + ': Δ ' + F1(f.deg) + '°' + dir + ', R ' + f.radStr + ' (' + F2(f.odMult) + 'D), Outside Arc ' + F2(f.outerRaw) + ' / Inside Arc ' + F2(f.innerRaw) + ' ' + u);
   });
   if(v.legA) L.push('Straight after: ' + F2(v.legARaw) + ' ' + u);
   L.push('Combined bend' + (v.is3d ? ' (3-D)' : ' (net)') + ': ' + F1(v.deg) + '° (included ' + F1(v.takeoff) + '°)' + (v.is3d ? '; outgoing ' + upDn(v.up3) + ', ' + lfRt(v.left3) : '') + (Math.abs(v.total - v.deg) > 0.05 ? '; total bending ' + F1(v.total) + '°' : ''));
@@ -1689,7 +1691,7 @@ function clockInsetSVG(phiDeg, W){
     <line x1="${F1(blx+5)}" y1="${F1(bly+10)}" x2="${F1(crx+5)}" y2="${F1(cry+10)}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3 2"/>
     <circle cx="${F1(crx+5)}" cy="${F1(cry+10)}" r="4.5" fill="#15803d" stroke="#fff" stroke-width="1.2"/>
     <circle cx="${F1(blx+5)}" cy="${F1(bly+10)}" r="3.5" fill="#1d4ed8" stroke="#fff" stroke-width="1"/>
-    <text x="67" y="125" text-anchor="middle" font-size="9.5" font-weight="800" fill="#15803d">Crown ${clockStr(phiDeg)}</text>
+    <text x="67" y="125" text-anchor="middle" font-size="9.5" font-weight="800" fill="#15803d">Outside Arc ${clockStr(phiDeg)}</text>
   </g>`;
 }
 
@@ -1721,7 +1723,7 @@ function drawBendSketch(){
       <text x="210" y="${cy+ph+22}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" ${halo}>GW</text>
       <text x="430" y="${cy+ph+22}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" ${halo}>GW</text>
       <text x="320" y="${cy-ph-22}" text-anchor="middle" font-size="15" font-weight="800" fill="#15803d" ${halo}>Bend Δ = 0.0° (Straight Pipe)</text>
-      <text x="320" y="${cy+ph+44}" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" ${halo}>Outer = Inner = ${F2(v.outerRaw)} ${esc(u)}</text>
+      <text x="320" y="${cy+ph+44}" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" ${halo}>Outside Arc = Inside Arc = ${F2(v.outerRaw)} ${esc(u)}</text>
     </svg>`;
     renderSketchShell(sk, mm, 'CALCULATED BEND ANGLE', svg, singlePanel(v));
     return;
@@ -1752,7 +1754,7 @@ function drawBendSketch(){
 
   // Model point along arc: center of curvature O = (0, -sgn*Rc)
   // Incoming centerline runs along y = 0 from x = -Lin to x = 0 (GW 1)
-  // For radial offset o from centerline: o = -h is INNER (throat/belly), o = +h is OUTER (heel/crown)
+  // For radial offset o from centerline: o = -h is Inside Arc, o = +h is Outside Arc
   const Pm = (r, b) => [r * Math.sin(b), sgn * (-Rc + r * Math.cos(b))];
   const leg = o => {
     const r = Rc + o;
@@ -1994,8 +1996,8 @@ function drawBendSketch(){
   const around = [[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1],[1,1]];
   const txtD = `Bend Δ ${F1(v.deg)}°`;
   const txtT = `Incl. ${F1(v.takeoff)}°`;
-  const txtO = `Outer ${F2(v.outerRaw)} ${u}`;
-  const txtI = `Inner ${F2(v.innerRaw)} ${u}`;
+  const txtO = `Outside Arc ${F2(v.outerRaw)} ${u}`;
+  const txtI = `Inside Arc ${F2(v.innerRaw)} ${u}`;
   const txtR = `CL R = ${lenStrCompact(v.R)} (${F2(v.odMult)}D)`;
 
   const leader = (lab, anc, col, anchor = 'middle') => {
@@ -2620,7 +2622,7 @@ function buildBendTxt(m, photoNames){
     photoNames.forEach(p => L.push('  ' + p.name + (p.caption ? '  —  ' + p.caption : '')));
   }
   L.push('----------------------------------------------');
-  L.push('Delta = (Outer - Inner) / OD [rad] · Included = 180° - Delta · R = (Outer + Inner) / (2*Delta) · Take-off = R * tan(Delta/2)');
+  L.push('Delta = (Outside Arc - Inside Arc) / OD [rad] · Included = 180° - Delta · R = (Outside Arc + Inside Arc) / (2*Delta) · Take-off = R * tan(Delta/2)');
   return L.join('\r\n');
 }
 
@@ -2641,7 +2643,7 @@ function renderBPhotos(){
     const d = document.createElement('div');
     d.className = 'photo-item';
     d.innerHTML = `<img src="${p.url}" alt="Field photo"/>
-      <input type="text" data-cap placeholder="Caption (e.g. belly tape)" value="${esc(p.caption)}"/>
+      <input type="text" data-cap placeholder="Caption (e.g. inside arc tape)" value="${esc(p.caption)}"/>
       <button type="button" class="btn sm danger" data-del>✕ Remove</button>`;
     d.querySelector('[data-cap]').addEventListener('input', ev => { p.caption = ev.target.value; });
     d.querySelector('[data-del]').addEventListener('click', () => {
@@ -2857,10 +2859,10 @@ $('#bCopy').addEventListener('click', () => {
   const u = BEND.unit;
   let s = `FID ${BEND.fid || '-'} (Elbow): bend angle ${F1(BEND.deg)}°, included angle ${F1(BEND.takeoff)}°, CL radius ${BEND.radStr}` +
     (BEND.odMult ? ` (${F2(BEND.odMult)}D)` : '') +
-    `. Outer arc ${F2(BEND.outerRaw)} ${u}, Inner arc ${F2(BEND.innerRaw)} ${u}, OD ${fmtU(BEND.odIn)}.`;
-  if(BEND.expRadStr) s += ` Nominal ${BEND.elbowClass}: expected ${BEND.expRadStr}, deviation ${fmtUs(BEND.devIn)}.`;
+    `. Outside Arc ${F2(BEND.outerRaw)} ${u}, Inside Arc ${F2(BEND.innerRaw)} ${u}, OD ${fmtU(BEND.odIn)}.`;
+  if(BEND.expRadStr) s += ` Nominal ${BEND.elbowClass}: expected ${BEND.expRadStr}, deviation ${devStr(BEND.devIn)}.`;
   if(BEND.takeoffDist != null) s += ` Take-off ${lenStr(BEND.takeoffDist)}.`;
-  if(BEND.quad) s += ` 4-arc (12/3/6/9 = ${BEND.quad.raw.map(F2).join('/')} ${u}); crown at ${clockStr(BEND.quad.phi)}.`;
+  if(BEND.quad) s += ` 4-arc (12/3/6/9 = ${BEND.quad.raw.map(F2).join('/')} ${u}); Outside Arc at ${clockStr(BEND.quad.phi)}.`;
   if(BEND.legB || BEND.legA) s += ' ' + legLines(BEND).join('; ') + '.';
   if(detailLines(BEND).length) s += ' ' + detailLines(BEND).join('; ') + '.';
   copyText(s);
