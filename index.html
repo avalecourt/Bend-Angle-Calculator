@@ -1,0 +1,2926 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#0f1924" id="metaThemeColor"/>
+<meta name="description" content="Mobile pipeline field bend angle, centerline radius, and true-to-form engineering drawing calculator for Android and iPhone. Works 100% offline."/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Bend Calc"/>
+<title>Bend Angle Calculator — True-to-Form Field Tool</title>
+<link rel="manifest" href="./manifest.webmanifest"/>
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png"/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1924'/%3E%3Cpath d='M10 42 H26 A18 18 0 0 0 44 24 V10' fill='none' stroke='%23cbd5e1' stroke-width='10' stroke-linecap='butt'/%3E%3Cpath d='M10 42 H54 M44 10 V52' stroke='%23f59e0b' stroke-width='1.8' stroke-dasharray='4 2'/%3E%3Cpath d='M44 33 H53 V42' fill='none' stroke='%2322c55e' stroke-width='2.4'/%3E%3Ccircle cx='44' cy='42' r='3' fill='%23f59e0b'/%3E%3C/svg%3E"/>
+<!-- Southern Dashboard palette shim compatibility (only activates when embedded in parent dashboard) -->
+<script>
+(function(){
+  'use strict';
+  if(window.__sdPaletteShim) return;
+  var HEX=/^#[0-9a-f]{6}$/i;
+  window.__sdPaletteShim={v:'v2',on:function(){return false;}};
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(!d||typeof d!=='object'||!d.palette||typeof d.type!=='string') return;
+    if(e.source!==window.parent&&e.source!==window.opener) return;
+    if(d.type==='agl-sd:palette'||/:theme$/.test(d.type)){
+      var p=d.palette, r=document.documentElement;
+      if(HEX.test(p.bg||'')) r.style.setProperty('--bg',p.bg);
+      if(HEX.test(p.surface||'')) r.style.setProperty('--panel',p.surface);
+      if(HEX.test(p.surface2||'')) r.style.setProperty('--panel2',p.surface2);
+      if(HEX.test(p.text||'')) r.style.setProperty('--ink',p.text);
+      if(HEX.test(p.muted||'')) r.style.setProperty('--muted',p.muted);
+      if(HEX.test(p.border||'')) r.style.setProperty('--line',p.border);
+      if(HEX.test(p.accent||'')) r.style.setProperty('--accent',p.accent);
+    }
+  });
+  try{ if(window.parent&&window.parent!==window) window.parent.postMessage({type:'agl-sd:palette?',v:1},'*'); }catch(e){}
+  try{ if(window.opener&&window.opener!==window) window.opener.postMessage({type:'agl-sd:palette?',v:1},'*'); }catch(e){}
+})();
+</script>
+<style>
+  :root {
+    --bg: #0b1219;
+    --bg-grad: #0f1924;
+    --panel: #131e2a;
+    --panel2: #192635;
+    --panel3: #213144;
+    --line: #283a4e;
+    --line-soft: rgba(255,255,255,.06);
+    --ink: #edf2f7;
+    --ink2: #cbd5e1;
+    --muted: #8fa4ba;
+    --accent: #f59e0b;
+    --accent-ink: #111827;
+    --accent-soft: rgba(245,158,11,.14);
+    --accent2: #38bdf8;
+    --accent2-soft: rgba(56,189,248,.13);
+    --good: #22c55e;
+    --good-soft: rgba(34,197,94,.14);
+    --bad: #ef4444;
+    --bad-soft: rgba(239,68,68,.15);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245,158,11,.15);
+    --hero-bg: linear-gradient(155deg,#172e47,#122235);
+    --hero-border: #2c4a6b;
+    --shadow: 0 8px 24px rgba(0,0,0,.28);
+    --radius: 16px;
+    --radius-sm: 11px;
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-grad: #ffffff;
+    --panel: #ffffff;
+    --panel2: #f8fafc;
+    --panel3: #e2e8f0;
+    --line: #cbd5e1;
+    --line-soft: rgba(15,23,42,.07);
+    --ink: #0f172a;
+    --ink2: #334155;
+    --muted: #475569;
+    --accent: #d97706;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(217,119,6,.12);
+    --accent2: #0284c7;
+    --accent2-soft: rgba(2,132,199,.10);
+    --good: #15803d;
+    --good-soft: rgba(21,128,61,.11);
+    --bad: #dc2626;
+    --bad-soft: rgba(220,38,38,.10);
+    --warn: #b45309;
+    --warn-soft: rgba(180,83,9,.12);
+    --hero-bg: linear-gradient(155deg,#1e3a5f,#172d4a);
+    --hero-border: #1e3a5f;
+    --shadow: 0 4px 16px rgba(15,23,42,.08);
+    color-scheme: light;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 72px);
+  }
+  body {
+    margin: 0;
+    padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 28px);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  [hidden] { display: none !important; }
+  button, input, select, textarea { font-family: inherit; touch-action: manipulation; }
+
+  /* ── Top App Bar (iOS/Android safe-area aware) ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 1200;
+    background: var(--bg-grad);
+    border-bottom: 1px solid var(--line);
+    padding: calc(env(safe-area-inset-top, 0px) + 10px)
+             calc(env(safe-area-inset-right, 0px) + 12px)
+             10px
+             calc(env(safe-area-inset-left, 0px) + 12px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .topbar-inner {
+    max-width: 1040px; margin: 0 auto;
+    display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1 1 auto; }
+  .brand-mark {
+    width: 36px; height: 36px; border-radius: 10px; flex: none;
+    background: var(--accent); color: #111827;
+    display: grid; place-items: center;
+    box-shadow: 0 2px 8px rgba(245,158,11,.3);
+  }
+  .brand-text { min-width: 0; }
+  .brand-text h1 {
+    margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand-sub {
+    font-size: 11px; color: var(--muted); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .top-controls { display: flex; align-items: center; gap: 5px; flex: none; }
+  .icon-btn {
+    height: 38px; min-width: 38px; padding: 0 9px;
+    border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel2); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    transition: background .15s, border-color .15s, transform .1s;
+  }
+  .icon-btn:active { transform: scale(.97); }
+  .icon-btn.accent { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .unit-pill {
+    display: flex; padding: 2px; gap: 2px;
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .unit-pill button {
+    border: none; background: transparent; color: var(--muted);
+    min-width: 34px; height: 34px; padding: 0 7px; border-radius: 7px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .unit-pill button.active { background: var(--accent); color: var(--accent-ink); }
+
+  /* ── Layout Container ── */
+  main {
+    max-width: 1040px; margin: 0 auto;
+    padding: 12px calc(env(safe-area-inset-right, 0px) + 12px) 16px calc(env(safe-area-inset-left, 0px) + 12px);
+  }
+  .grid-main {
+    display: grid; grid-template-columns: 1fr; gap: 12px;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .card-title {
+    margin: 0; font-size: 14px; font-weight: 800; letter-spacing: .02em;
+    text-transform: uppercase; color: var(--ink2);
+    display: flex; align-items: center; gap: 7px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 700;
+    background: var(--panel3); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.good { background: var(--good-soft); color: var(--good); border-color: transparent; }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .badge.info { background: var(--accent2-soft); color: var(--accent2); border-color: transparent; }
+
+  /* ── Collapsible Sections (Accordion) ── */
+  details.acc {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  details.acc > summary {
+    list-style: none; cursor: pointer; padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13.5px; font-weight: 700; color: var(--ink);
+    min-height: 46px; user-select: none;
+  }
+  details.acc > summary::-webkit-details-marker { display: none; }
+  details.acc > summary .chev {
+    display: inline-block; color: var(--accent); transition: transform .18s; margin-right: 6px;
+  }
+  details.acc[open] > summary .chev { transform: rotate(90deg); }
+  details.acc .acc-body { padding: 0 14px 14px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+  details.sub-acc {
+    margin-top: 12px; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+  details.sub-acc > summary {
+    list-style: none; cursor: pointer; padding: 11px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 700; color: var(--ink2); min-height: 44px;
+  }
+  details.sub-acc > summary::-webkit-details-marker { display: none; }
+  details.sub-acc .sub-body { padding: 0 12px 12px; }
+
+  /* ── Form Controls (48px mobile targets, 16px font to prevent iOS zoom) ── */
+  .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .row.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .row.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .row.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .row.cols-1 { grid-template-columns: 1fr; }
+  .mt { margin-top: 10px; }
+  .field { min-width: 0; }
+  label.lbl {
+    display: block; font-size: 11.5px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .04em; margin: 0 0 5px;
+  }
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    width: 100%; min-height: 46px;
+    background: var(--panel2); color: var(--ink);
+    border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+    padding: 10px 12px; font-size: 16px; font-weight: 500;
+    transition: border-color .15s, box-shadow .15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238fa4ba' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 11px center;
+    padding-right: 34px;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--accent2);
+    box-shadow: 0 0 0 3px var(--accent2-soft);
+  }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: .65; }
+
+  /* Segmented Controls */
+  .segwrap {
+    display: flex; gap: 4px; padding: 4px;
+    background: var(--panel2); border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+  }
+  .seg {
+    flex: 1; min-height: 38px; border: none; border-radius: 8px;
+    background: transparent; color: var(--muted);
+    font-size: 13.5px; font-weight: 700; padding: 8px 10px;
+    cursor: pointer; text-align: center;
+    transition: background .15s, color .15s;
+  }
+  .seg.active { background: var(--accent); color: var(--accent-ink); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 46px; padding: 10px 15px; border-radius: var(--radius-sm);
+    border: 1.5px solid transparent; background: var(--accent); color: var(--accent-ink);
+    font-size: 14px; font-weight: 800; cursor: pointer;
+    transition: transform .1s, opacity .15s, background .15s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.sec { background: var(--panel2); color: var(--ink); border-color: var(--line); }
+  .btn.info { background: var(--accent2-soft); color: var(--accent2); border-color: rgba(56,189,248,.35); }
+  .btn.ghost { background: transparent; color: var(--muted); border-color: var(--line); }
+  .btn.danger { background: var(--bad-soft); color: var(--bad); border-color: rgba(239,68,68,.35); }
+  .btn.sm { min-height: 38px; padding: 7px 11px; font-size: 13px; border-radius: 9px; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btnrow.stretch > * { flex: 1 1 140px; }
+
+  /* Alerts */
+  .alert {
+    border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; font-weight: 600;
+    margin-top: 10px; line-height: 1.4;
+  }
+  .alert.err { background: var(--bad-soft); border: 1px solid var(--bad); color: var(--bad); }
+  .alert.warn { background: var(--warn-soft); border: 1px solid var(--warn); color: var(--warn); }
+  .note { font-size: 12.5px; color: var(--muted); line-height: 1.48; }
+
+  /* ── Hero Results KPI Strip ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card {
+    border-radius: var(--radius); padding: 14px 12px; text-align: center;
+    border: 1.5px solid var(--line); background: var(--panel);
+    box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: center;
+  }
+  .kpi-card.primary { background: var(--hero-bg); border-color: var(--hero-border); color: #ffffff; }
+  .kpi-lab {
+    font-size: 11px; font-weight: 800; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .kpi-card.primary .kpi-lab { color: #93c5fd; }
+  .kpi-val {
+    font-size: clamp(30px, 8vw, 44px); font-weight: 800; line-height: 1.08;
+    font-variant-numeric: tabular-nums; margin: 4px 0 3px; letter-spacing: -.02em;
+  }
+  .kpi-sub { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .kpi-card.primary .kpi-sub { color: #dbeafe; }
+
+  /* ── True-to-Form Drawing Sheet ── */
+  .sheet {
+    background: #ffffff; color: #0f172a;
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; overflow: hidden;
+  }
+  .sheet-hdr {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .sheet-title { font-size: 14.5px; font-weight: 800; color: #0f2942; letter-spacing: .02em; }
+  .sheet-meta { font-size: 11.5px; color: #475569; margin-top: 2px; }
+  .sheet-method { font-size: 11px; color: #64748b; margin-top: 2px; }
+  .sheet-body {
+    display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr);
+    gap: 12px; align-items: start;
+  }
+  .svg-frame {
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
+    overflow: hidden; position: relative;
+  }
+  .svg-frame svg { display: block; width: 100%; height: auto; }
+  .fv-panel {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 11px 12px; color: #1e293b;
+  }
+  .fv-title {
+    font-size: 10.5px; font-weight: 800; letter-spacing: .07em;
+    text-transform: uppercase; color: #64748b; margin-bottom: 6px;
+  }
+  .fv-row {
+    display: flex; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; line-height: 1.5; padding: 2px 0;
+  }
+  .fv-row span { color: #64748b; }
+  .fv-row b { text-align: right; font-variant-numeric: tabular-nums; }
+  .fv-sep { height: 1px; background: #e2e8f0; margin: 6px 0; }
+
+  .empty-sketch {
+    text-align: center; padding: 28px 16px;
+    background: var(--panel2); border: 1.5px dashed var(--line); border-radius: 12px;
+  }
+  .empty-sketch p { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; }
+  .preset-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+  /* ── Key-Value Detail Table ── */
+  .kv {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding: 6px 0; font-size: 13.5px; border-bottom: 1px solid var(--line-soft);
+  }
+  .kv:last-child { border-bottom: none; }
+  .kv span:first-child { color: var(--muted); }
+  .kv b { text-align: right; font-variant-numeric: tabular-nums; }
+  .kv.sub { padding-left: 12px; font-size: 13px; }
+  .kv-sep { height: 1px; background: var(--line); margin: 8px 0; }
+
+  /* ── Multi-Feature Item Cards ── */
+  .feat-card {
+    margin-top: 10px; background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+  }
+  .feat-hdr {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .feat-num {
+    width: 28px; height: 28px; border-radius: 8px; flex: none;
+    background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center; font-weight: 800; font-size: 13px;
+  }
+
+  /* ── Photo Grid ── */
+  .photo-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px; margin-top: 10px;
+  }
+  .photo-item {
+    background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 8px;
+  }
+  .photo-item img {
+    width: 100%; height: 112px; object-fit: cover;
+    border-radius: 8px; border: 1px solid var(--line); display: block;
+  }
+  .photo-item input { margin-top: 6px; min-height: 38px; padding: 6px 9px; font-size: 14px; }
+  .photo-item .btn { margin-top: 6px; width: 100%; min-height: 36px; }
+
+  /* ── Modal / Bottom Sheet (Fullscreen Drawing + Install Guide) ── */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 2500;
+    background: rgba(5,10,18,.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: env(safe-area-inset-top, 12px) 12px calc(env(safe-area-inset-bottom, 12px) + 12px);
+  }
+  .modal-bg.center { align-items: center; }
+  .modal-box {
+    width: 100%; max-width: 560px; max-height: 92vh; overflow: auto;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 18px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.5);
+  }
+  .modal-box.wide { max-width: 1080px; background: #ffffff; color: #0f172a; }
+  .modal-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .step-list { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.65; color: var(--ink2); }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+    transform: translateX(-50%) translateY(8px);
+    background: #0f172a; color: #ffffff; border: 1px solid #334155;
+    padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 3500;
+    box-shadow: 0 10px 28px rgba(0,0,0,.4); white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Responsive Breakpoints ── */
+  @media (max-width: 780px) {
+    .sheet-body { grid-template-columns: 1fr; }
+    .row.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .row.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .title-short { display: none; }
+  .flex-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .flex-row > .field { flex: 1 1 200px; }
+  @media (max-width: 520px) {
+    .brand-sub { display: none; }
+    .brand-text .title-long { display: none; }
+    .brand-text .title-short { display: inline; }
+    .brand-text h1 { font-size: 15px; }
+    .icon-btn .btn-txt { display: none; }
+    .row.cols-3 { grid-template-columns: 1fr 1fr; }
+    #bUnitCol { grid-column: 1 / -1; }
+    .card { padding: 12px; }
+    .sheet { padding: 10px; }
+    .kpi-card { padding: 12px 8px; }
+  }
+  @media print {
+    .topbar, .no-print, details.acc, .empty-sketch { display: none !important; }
+    body { background: #fff; color: #000; padding: 0; }
+    .sheet { border: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M3 17 H10 A7 7 0 0 0 17 10 V3" stroke="#111827" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M17 12.5 H20.5 V17" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1><span class="title-long">Bend Angle Calculator</span><span class="title-short">Bend Calc</span></h1>
+        <div class="brand-sub">True-to-Form Field Tool · iOS &amp; Android · Offline</div>
+      </div>
+    </div>
+    <div class="top-controls">
+      <div class="unit-pill" id="uUnit" role="group" aria-label="Length units">
+        <button type="button" class="active" data-u="in">in</button>
+        <button type="button" data-u="mm">mm</button>
+        <button type="button" data-u="cm">cm</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn" title="Switch Dark / Daylight mode" aria-label="Toggle theme"></button>
+      <button type="button" class="icon-btn accent" id="installBtn" title="Install on iPhone or Android">
+        <span aria-hidden="true" style="font-size:15px;line-height:1">＋</span><span class="btn-txt">App</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="grid-main">
+
+    <!-- 1. Collapsible Job / Dig Metadata -->
+    <details class="acc no-print" id="metaAcc">
+      <summary>
+        <span><span class="chev">▸</span>Job &amp; Dig Info <span class="note" style="font-weight:500">(optional)</span></span>
+        <span class="badge" id="metaChip">Tap to add Project / Dig / FID</span>
+      </summary>
+      <div class="acc-body">
+        <div class="row cols-5">
+          <div class="field"><label class="lbl" for="bProj">Project #</label><input type="text" id="bProj" placeholder="e.g. D-0807"/></div>
+          <div class="field"><label class="lbl" for="bDig">Dig #</label><input type="text" id="bDig" placeholder="e.g. AGLC-4627"/></div>
+          <div class="field"><label class="lbl" for="bDate">Date</label><input type="date" id="bDate"/></div>
+          <div class="field"><label class="lbl" for="bRun">Run #</label><input type="text" id="bRun" placeholder="e.g. 1"/></div>
+          <div class="field"><label class="lbl" for="bFid">FID / Feature #</label><input type="text" id="bFid" placeholder="e.g. 12"/></div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 2. Core Field Measurements Card -->
+    <section class="card no-print" aria-label="Measurements">
+      <div class="card-head">
+        <h2 class="card-title">Field Measurements</h2>
+        <button type="button" class="btn sm ghost" id="clearBtn" style="min-height:38px;padding:6px 12px;font-size:12.5px">Clear</button>
+      </div>
+
+      <div class="row cols-3">
+        <div class="field">
+          <label class="lbl" for="bOD">Pipe Actual OD (<span data-ulab>in</span>)</label>
+          <input type="text" id="bOD" inputmode="decimal" placeholder="e.g. 18.06" autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label class="lbl" for="bOdPreset">Quick NPS Preset</label>
+          <select id="bOdPreset">
+            <option value="">Pick NPS…</option>
+            <option value="2.375">2" NPS — 2.375"</option>
+            <option value="3.5">3" NPS — 3.500"</option>
+            <option value="4.5">4" NPS — 4.500"</option>
+            <option value="6.625">6" NPS — 6.625"</option>
+            <option value="8.625">8" NPS — 8.625"</option>
+            <option value="10.75">10" NPS — 10.750"</option>
+            <option value="12.75">12" NPS — 12.750"</option>
+            <option value="14">14" NPS — 14.000"</option>
+            <option value="16">16" NPS — 16.000"</option>
+            <option value="18">18" NPS — 18.000"</option>
+            <option value="20">20" NPS — 20.000"</option>
+            <option value="22">22" NPS — 22.000"</option>
+            <option value="24">24" NPS — 24.000"</option>
+            <option value="26">26" NPS — 26.000"</option>
+            <option value="30">30" NPS — 30.000"</option>
+            <option value="36">36" NPS — 36.000"</option>
+            <option value="42">42" NPS — 42.000"</option>
+            <option value="48">48" NPS — 48.000"</option>
+          </select>
+        </div>
+        <div class="field" id="bUnitCol">
+          <label class="lbl">Arc Length Units</label>
+          <div class="segwrap" id="bUnit">
+            <button type="button" class="seg active" data-u="in">Inches</button>
+            <button type="button" class="seg" data-u="ft">Dec. Feet</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mt">
+        <div class="field">
+          <label class="lbl">Bend Configuration</label>
+          <div class="segwrap" id="bMode">
+            <button type="button" class="seg active" data-m="one">Single Elbow</button>
+            <button type="button" class="seg" data-m="multi">Multiple Features</button>
+          </div>
+        </div>
+        <div class="field" id="bMethRow">
+          <label class="lbl">Measurement Method</label>
+          <div class="segwrap" id="bMeth">
+            <button type="button" class="seg active" data-m="pair">Outer &amp; Inner</button>
+            <button type="button" class="seg" data-m="quad">4 Arcs (Rolled)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Single: Outer & Inner Arc -->
+      <div class="row mt" id="bArcRow">
+        <div class="field">
+          <label class="lbl" for="bOuter">Outer (Crown) Arc, GW–GW (<span class="arcU">in</span>)</label>
+          <input type="text" id="bOuter" inputmode="decimal" placeholder="e.g. 56.40" autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label class="lbl" for="bInner">Inner (Belly) Arc, GW–GW (<span class="arcU">in</span>)</label>
+          <input type="text" id="bInner" inputmode="decimal" placeholder="e.g. 27.75" autocomplete="off"/>
+        </div>
+      </div>
+
+      <!-- Single: 4-Arc Rolled Elbow -->
+      <div id="bQuadRow" hidden>
+        <div class="row cols-4 mt">
+          <div class="field"><label class="lbl" for="q12">12:00 Arc (<span class="arcU">in</span>)</label><input type="text" id="q12" inputmode="decimal" autocomplete="off"/></div>
+          <div class="field"><label class="lbl" for="q3">3:00 Arc (<span class="arcU">in</span>)</label><input type="text" id="q3" inputmode="decimal" autocomplete="off"/></div>
+          <div class="field"><label class="lbl" for="q6">6:00 Arc (<span class="arcU">in</span>)</label><input type="text" id="q6" inputmode="decimal" autocomplete="off"/></div>
+          <div class="field"><label class="lbl" for="q9">9:00 Arc (<span class="arcU">in</span>)</label><input type="text" id="q9" inputmode="decimal" autocomplete="off"/></div>
+        </div>
+        <details class="sub-acc">
+          <summary><span>How to measure 4 arcs (rolled elbows)</span><span class="badge">Guide</span></summary>
+          <div class="sub-body">
+            <ol class="note" style="margin:0;padding-left:18px;line-height:1.6">
+              <li>At <b>each girth weld</b>, level across top of pipe to mark <b>12:00</b> (TDC).</li>
+              <li>Looking <b>downstream</b>, mark <b>3:00</b> (right), <b>6:00</b> (bottom), and <b>9:00</b> (left) at quarter-circumference intervals (π × OD ÷ 4).</li>
+              <li>Tape straight along the pipe from matching marks GW to GW: 12→12, 3→3, 6→6, 9→9.</li>
+              <li>Closure check: <code>(12 + 6)</code> should match <code>(3 + 9)</code> within 1%.</li>
+            </ol>
+          </div>
+        </details>
+      </div>
+
+      <!-- Multi-Feature Builder -->
+      <div id="bMulti" hidden class="mt">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <label class="lbl" style="margin:0">Welded features in bend run</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button type="button" class="btn sm sec" id="bNMinus" style="min-width:44px;font-size:18px">−</button>
+            <input type="number" id="bNFeat" min="2" max="12" value="2" inputmode="numeric" style="width:68px;text-align:center;font-weight:800;min-height:38px;padding:6px"/>
+            <button type="button" class="btn sm sec" id="bNPlus" style="min-width:44px;font-size:18px">+</button>
+          </div>
+        </div>
+        <div class="note" style="margin-top:6px">List features in order along the pipe (GW to GW). Measure every angled feature with 4 arcs for true 3-D roll calculations.</div>
+        <div id="fList"></div>
+      </div>
+
+      <!-- Nominal Radius Class -->
+      <div class="flex-row mt" id="elbowClassRow">
+        <div class="field">
+          <label class="lbl" for="bClass">Nominal Radius Class</label>
+          <select id="bClass">
+            <option value="1.5">Long-radius (1.5D)</option>
+            <option value="1.0">Short-radius (1.0D)</option>
+            <option value="3.0">3D Induction / Bend</option>
+            <option value="5.0">5D Induction / Bend</option>
+            <option value="custom">Custom (×D)</option>
+          </select>
+        </div>
+        <div class="field" id="bClassCustomWrap" hidden>
+          <label class="lbl" for="bClassCustom">Custom Multiplier (×D)</label>
+          <input type="text" id="bClassCustom" inputmode="decimal" placeholder="e.g. 2.5"/>
+        </div>
+      </div>
+
+      <!-- Optional Straight Legs & Single Elbow Details -->
+      <details class="sub-acc" id="extrasAcc">
+        <summary>
+          <span>Straight Pipe Legs &amp; Fitting Details <span class="note" style="font-weight:500">(optional)</span></span>
+          <span class="badge" id="extrasChip">Optional</span>
+        </summary>
+        <div class="sub-body">
+          <div class="row">
+            <div class="field">
+              <label class="lbl" for="bLegB">Straight Pipe Before GW (<span class="arcU">in</span>)</label>
+              <input type="text" id="bLegB" inputmode="decimal" placeholder="optional — drawn to scale"/>
+            </div>
+            <div class="field">
+              <label class="lbl" for="bLegA">Straight Pipe After GW (<span class="arcU">in</span>)</label>
+              <input type="text" id="bLegA" inputmode="decimal" placeholder="optional — drawn to scale"/>
+            </div>
+          </div>
+          <div id="bSDet" class="mt">
+            <div class="note" style="margin-bottom:6px">Elbow record details (included in report &amp; ZIP, not drawn on sketch):</div>
+            <div id="bSDetBody"></div>
+          </div>
+        </div>
+      </details>
+
+      <div id="bErr"></div>
+    </section>
+
+    <!-- 3. Instant Calculated KPIs -->
+    <section class="kpi-grid" aria-label="Calculated Results">
+      <div class="kpi-card primary">
+        <div class="kpi-lab" id="bAngleLab">Bend Angle (Δ)</div>
+        <div class="kpi-val" id="bAngleVal">—</div>
+        <div class="kpi-sub" id="bTakeoff">Included angle: —</div>
+        <div class="kpi-sub" id="bTakeoffDist" style="margin-top:2px;opacity:.88"></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lab">Centerline Radius (R)</div>
+        <div class="kpi-val" id="bRadVal">—</div>
+        <div class="kpi-sub" id="bRadMult">Enter OD &amp; arcs</div>
+        <div class="kpi-sub" id="bRadBadge" style="margin-top:4px"></div>
+      </div>
+    </section>
+
+    <!-- 4. TRUE-TO-FORM Engineering Drawing (Auto-Generated Live!) -->
+    <section class="card" aria-label="True-to-Form Drawing">
+      <div class="card-head no-print">
+        <h2 class="card-title">True-to-Form Drawing <span class="badge good" id="scaleBadge" hidden>1:1 Exact Angle</span></h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn sm sec" id="gridToggleBtn" title="Toggle reference grid">Grid: On</button>
+          <button type="button" class="btn sm sec" id="flipBtn" title="Flip bend orientation up/down">Flip ↑/↓</button>
+          <button type="button" class="btn sm info" id="fsBtn" title="Inspect full screen">⤢ Expand</button>
+        </div>
+      </div>
+
+      <div id="bSketchWrap">
+        <div class="empty-sketch" id="emptySketch">
+          <p>Enter <b>Pipe OD</b> and <b>Outer / Inner Arcs</b> above — your true-to-form engineering drawing generates live automatically.</p>
+          <div class="preset-row">
+            <button type="button" class="btn sm sec" data-sample="90">Try 90.9° (18" OD)</button>
+            <button type="button" class="btn sm sec" data-sample="45">Try 45.0° (24" OD)</button>
+            <button type="button" class="btn sm sec" data-sample="180">Try 180° Return (12" OD)</button>
+          </div>
+        </div>
+        <div id="bSketch" hidden></div>
+      </div>
+
+      <div class="note no-print" style="margin-top:10px">
+        <code>Δ = (Outer − Inner) ÷ OD</code> [rad] · <code>Included = 180° − Δ</code> · <code>R = (Outer + Inner) ÷ 2Δ</code> · <code>Take-off = R × tan(Δ/2)</code>
+      </div>
+    </section>
+
+    <!-- 5. Detailed Breakdown Table -->
+    <section class="card no-print" id="detailsCard" hidden>
+      <div class="card-head">
+        <h2 class="card-title">Calculation Breakdown</h2>
+      </div>
+      <div id="elbowCheck"></div>
+      <div id="bMultiRes" hidden></div>
+    </section>
+
+    <!-- 6. Field Photos & Export / Share Actions -->
+    <section class="card no-print" aria-label="Photos and Export">
+      <div class="card-head">
+        <h2 class="card-title">Field Photos &amp; Export</h2>
+        <span class="note" id="bPhotoCount"></span>
+      </div>
+
+      <div class="btnrow">
+        <label class="btn sm sec" style="margin:0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Take Photo
+          <input type="file" id="bPhotoCam" accept="image/*" capture="environment" style="display:none"/>
+        </label>
+        <label class="btn sm sec" style="margin:0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Photo Library
+          <input type="file" id="bPhotos" accept="image/*" multiple style="display:none"/>
+        </label>
+      </div>
+      <div id="bPhotoList" class="photo-grid"></div>
+
+      <div class="kv-sep" style="margin:14px 0"></div>
+
+      <div class="btnrow stretch">
+        <button type="button" class="btn sec" id="bCopy">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy Result
+        </button>
+        <button type="button" class="btn info" id="bImg">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          Share / Save JPG
+        </button>
+        <button type="button" class="btn" id="bExport">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export ZIP
+        </button>
+      </div>
+      <div class="note" style="margin-top:8px">
+        On <b>iPhone &amp; Android</b>, Share / Export opens your phone's native share sheet (Photos, Messages, Email, Files, Drive) or saves to Downloads. ZIP bundles the <code>.txt</code> summary, high-res <code>.jpg</code> drawing, and all captioned photos.
+      </div>
+
+      <div id="bImgWrap" hidden style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+          <span class="note"><b>Drawing JPG ready</b> — long-press image to Save or Share.</span>
+          <button type="button" class="btn sm ghost" id="bImgClose" style="min-height:30px;padding:3px 9px">Hide</button>
+        </div>
+        <img id="bImgOut" alt="Calculated Bend Drawing JPG" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff;display:block"/>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- Fullscreen Drawing Modal -->
+<div class="modal-bg center" id="fsModal" hidden role="dialog" aria-modal="true" aria-label="Full screen bend drawing">
+  <div class="modal-box wide">
+    <div class="modal-top">
+      <strong style="font-size:15px;color:#0f2942">True-to-Form Engineering Drawing</strong>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn sm info" id="fsShareBtn">Share JPG</button>
+        <button type="button" class="btn sm sec" id="fsCloseBtn" style="color:#0f172a;background:#f1f5f9;border-color:#cbd5e1">Close ✕</button>
+      </div>
+    </div>
+    <div id="fsContent"></div>
+  </div>
+</div>
+
+<!-- Install on Phone Modal (Android & iPhone) -->
+<div class="modal-bg" id="installModal" hidden role="dialog" aria-modal="true" aria-label="Install on Android or iPhone">
+  <div class="modal-box">
+    <div class="modal-top">
+      <strong style="font-size:16px">Launch from iPhone or Android</strong>
+      <button type="button" class="btn sm ghost" id="installCloseBtn" style="min-height:34px">Close ✕</button>
+    </div>
+    <div id="androidInstallWrap" hidden style="margin-bottom:14px">
+      <button type="button" class="btn" id="nativeInstallBtn" style="width:100%">⬇ Install App on This Device</button>
+    </div>
+    <div class="note" style="margin-bottom:10px">Install this calculator to your home screen so it opens full-screen like a native app and works <b>100% offline</b> in the field.</div>
+    <div style="background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px">
+      <div style="font-weight:800;font-size:13.5px;color:var(--accent)">iPhone / iPad (Safari)</div>
+      <ol class="step-list">
+        <li>Open this page in <b>Safari</b>.</li>
+        <li>Tap the <b>Share</b> button (square with up-arrow) at the bottom of the screen.</li>
+        <li>Scroll down and tap <b>Add to Home Screen</b>, then tap <b>Add</b>.</li>
+      </ol>
+    </div>
+    <div style="background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px">
+      <div style="font-weight:800;font-size:13.5px;color:var(--accent2)">Android (Chrome / Edge)</div>
+      <ol class="step-list">
+        <li>Open this page in <b>Chrome</b>.</li>
+        <li>Tap the <b>⋮</b> menu in the top-right corner.</li>
+        <li>Tap <b>Install app</b> or <b>Add to Home screen</b>, then confirm.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ── Constants & Helpers ── */
+const D2R = Math.PI / 180;
+const R2D = 180 / Math.PI;
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const F1 = n => Number(n).toFixed(1);
+const F2 = n => Number(n).toFixed(2);
+
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+}
+function num(v){
+  let s = String(v == null ? '' : v).trim();
+  if(!s) return null;
+  s = s.includes('.') ? s.replace(/,/g,'') : s.replace(',','.');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : null;
+}
+async function copyText(txt){
+  try{ await navigator.clipboard.writeText(txt); toast('Copied to clipboard'); return; }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('Copied to clipboard'); }
+    catch(_){ toast('Copy failed'); }
+    ta.remove();
+  }
+}
+
+/* ── Theme (Dark Field / High-Contrast Daylight) ── */
+const ICON_SUN = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>';
+const ICON_MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+function setTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  $('#themeBtn').innerHTML = theme === 'dark' ? ICON_SUN : ICON_MOON;
+  $('#metaThemeColor').setAttribute('content', theme === 'dark' ? '#0f1924' : '#ffffff');
+  try{ localStorage.setItem('agl_bend_theme', theme); }catch(e){}
+}
+try{
+  const savedTheme = localStorage.getItem('agl_bend_theme');
+  setTheme(savedTheme === 'light' ? 'light' : 'dark');
+}catch(e){ setTheme('dark'); }
+$('#themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+  toast(next === 'light' ? 'Daylight mode' : 'Dark field mode');
+});
+
+/* ── PWA Install & Service Worker ── */
+let deferredInstallPrompt = null;
+const isStandalone = () =>
+  window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if(isStandalone()) $('#installBtn').hidden = true;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  $('#androidInstallWrap').hidden = false;
+  $('#installBtn').hidden = false;
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  $('#androidInstallWrap').hidden = true;
+  $('#installBtn').hidden = true;
+  $('#installModal').hidden = true;
+  toast('App installed on home screen');
+});
+$('#installBtn').addEventListener('click', () => { $('#installModal').hidden = false; });
+$('#installCloseBtn').addEventListener('click', () => { $('#installModal').hidden = true; });
+$('#installModal').addEventListener('click', (e) => { if(e.target === $('#installModal')) $('#installModal').hidden = true; });
+$('#nativeInstallBtn').addEventListener('click', async () => {
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  $('#androidInstallWrap').hidden = true;
+});
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+
+/* ── Global Units (internally all lengths are INCHES) ── */
+const U_DEF = {
+  in: { lab: 'in', name: 'Inches',      f: 1,    d: 2, dp: 3 },
+  mm: { lab: 'mm', name: 'Millimeters', f: 25.4, d: 1, dp: 2 },
+  cm: { lab: 'cm', name: 'Centimeters', f: 2.54, d: 2, dp: 3 }
+};
+let UNIT = 'in';
+let bUnit = 'in';
+let BMODE = 'one';
+let BMETH = 'pair';
+let BEND = null;
+let QUAD = null;
+let FEATS = [];
+let SHOW_GRID = true;
+let FLIP_Y = false;
+let BEND_METHOD = 'Field measurements: 1) OD  2) Inside arc, girth weld to girth weld  3) Outside arc, girth weld to girth weld';
+
+const uDef = () => U_DEF[UNIT];
+const uLab = () => U_DEF[UNIT].lab;
+const isImp = () => UNIT === 'in';
+const toU = inch => inch * U_DEF[UNIT].f;
+const fromU = val => val / U_DEF[UNIT].f;
+const arcUnitLab = () => isImp() ? (bUnit === 'ft' ? 'ft' : 'in') : uLab();
+
+function fmtU(inch, dec){
+  if(inch === null || inch === undefined || !Number.isFinite(inch)) return '—';
+  return toU(inch).toFixed(dec === undefined ? U_DEF[UNIT].d : dec) + ' ' + uLab();
+}
+function fmtUs(inch, dec){
+  if(inch === null || inch === undefined || !Number.isFinite(inch)) return '—';
+  const v = toU(inch);
+  return (v >= 0 ? '+' : '') + v.toFixed(dec === undefined ? U_DEF[UNIT].d : dec) + ' ' + uLab();
+}
+function ftIn(inch){
+  const sign = inch < 0 ? '-' : '';
+  const a = Math.abs(inch);
+  let ft = Math.floor(a / 12);
+  let rem = Math.round((a - ft * 12) * 10) / 10;
+  if(rem >= 12){ ft += 1; rem -= 12; }
+  return `${sign}${ft}'-${rem.toFixed(1)}"`;
+}
+function lenStr(inch){
+  return isImp() ? `${ftIn(inch)} (${F2(inch)} in)` : fmtU(inch);
+}
+function lenStrCompact(inch){
+  return isImp() ? ftIn(inch) : fmtU(inch);
+}
+
+/* ── Per-Feature Details (FID, Measured OD, AWT, MAOP stamp + stamp photos) ── */
+const newDet = () => ({ fid: '', mod: '', awt: '', stamp: '', photos: [] });
+let SDET = newDet();
+
+function detBlockHTML(d, withFid){
+  const ul = uLab();
+  return `
+    <div class="row ${withFid ? 'cols-3' : ''}">
+      ${withFid ? `<div class="field"><label class="lbl">FID #</label><input type="text" data-d="fid" value="${esc(d.fid)}" placeholder="e.g. 268"/></div>` : ''}
+      <div class="field"><label class="lbl">Measured OD (<span data-ulab>${ul}</span>)</label><input type="text" data-d="mod" inputmode="decimal" value="${esc(d.mod)}" placeholder="optional"/></div>
+      <div class="field"><label class="lbl">AWT (<span data-ulab>${ul}</span>)</label><input type="text" data-d="awt" inputmode="decimal" value="${esc(d.awt)}" placeholder="optional"/></div>
+    </div>
+    <div class="field mt">
+      <label class="lbl">MAOP Stamp / Markings</label>
+      <input type="text" data-d="stamp" value="${esc(d.stamp)}" placeholder="e.g. MAOP 720 psig · WPHY-52 · 18 x 0.375 · heat #"/>
+    </div>
+    <div class="btnrow mt">
+      <label class="btn sm sec" style="margin:0">📷 Stamp Photo<input type="file" data-d="photo" accept="image/*" multiple style="display:none"/></label>
+      <span class="note" style="align-self:center">${d.photos.length ? d.photos.length + ' stamp photo(s)' : ''}</span>
+    </div>
+    <div data-d="plist" class="photo-grid"></div>`;
+}
+function wireDet(box, d, rerender){
+  box.querySelectorAll('input[data-d]').forEach(el => {
+    const k = el.dataset.d;
+    if(k === 'photo'){
+      el.addEventListener('change', e => {
+        [...e.target.files].forEach(f => d.photos.push({ file: f, url: URL.createObjectURL(f), caption: '' }));
+        e.target.value = '';
+        rerender();
+        computeBend();
+      });
+    } else {
+      el.addEventListener('input', () => { d[k] = el.value; computeBend(); saveDraft(); });
+    }
+  });
+  const pl = box.querySelector('[data-d="plist"]');
+  if(!pl) return;
+  d.photos.forEach(p => {
+    const c = document.createElement('div');
+    c.className = 'photo-item';
+    c.innerHTML = `<img src="${p.url}" alt="MAOP stamp photo"/>
+      <input type="text" placeholder="Caption" value="${esc(p.caption)}"/>
+      <button type="button" class="btn sm danger">✕ Remove</button>`;
+    c.querySelector('input').addEventListener('input', e => { p.caption = e.target.value; });
+    c.querySelector('button').addEventListener('click', () => {
+      URL.revokeObjectURL(p.url);
+      d.photos.splice(d.photos.indexOf(p), 1);
+      rerender();
+      computeBend();
+    });
+    pl.appendChild(c);
+  });
+}
+function renderSDet(){
+  const b = $('#bSDetBody');
+  if(!b) return;
+  b.innerHTML = detBlockHTML(SDET, false);
+  wireDet(b, SDET, renderSDet);
+}
+function detPairs(d, fid){
+  const P = [], ul = uLab();
+  if(fid) P.push(['FID #', fid]);
+  if(num(d.mod) !== null) P.push(['Measured OD', num(d.mod).toFixed(3) + ' ' + ul]);
+  if(num(d.awt) !== null) P.push(['AWT', num(d.awt).toFixed(3) + ' ' + ul]);
+  if(d.stamp && d.stamp.trim()) P.push(['MAOP stamp', d.stamp.trim()]);
+  if(d.photos.length) P.push(['Stamp photos', String(d.photos.length)]);
+  return P;
+}
+function detFor(v, f){ return v.multi ? ((FEATS[f.n - 1] && FEATS[f.n - 1].det) || newDet()) : SDET; }
+function detSubsHTML(d, fid){
+  return detPairs(d, fid).map(([a, b]) => `<div class="kv sub"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+}
+function detailLines(v){
+  const L = [];
+  if(v.multi){
+    v.feats.forEach(f => {
+      const d = detFor(v, f), P = detPairs(d, d.fid);
+      if(P.length) L.push('#' + f.n + ' details: ' + P.map(([a, b]) => a + ' ' + b).join(', '));
+    });
+  } else {
+    const P = detPairs(SDET, null);
+    if(P.length) L.push('Elbow details: ' + P.map(([a, b]) => a + ' ' + b).join(', '));
+  }
+  return L;
+}
+
+/* ── 4-Arc Rolled Elbow Solver & 3-D Chaining ── */
+function quadSolve(a12, a3, a6, a9){
+  const A = a12 - a6, B = a3 - a9, H = Math.hypot(A, B), S = (a12 + a3 + a6 + a9) / 4;
+  const close = Math.abs((a12 + a6) - (a3 + a9));
+  return {
+    outer: S + H / 2,
+    inner: S - H / 2,
+    phi: ((Math.atan2(B, A) * R2D) + 360) % 360,
+    close,
+    closePct: S > 0 ? close / (2 * S) * 100 : 0,
+    raw: [a12, a3, a6, a9]
+  };
+}
+function clockStr(deg){
+  let m = Math.round((((deg % 360) + 360) % 360) / 360 * 720) % 720;
+  let h = Math.floor(m / 60);
+  m %= 60;
+  if(h === 0) h = 12;
+  return h + ':' + String(m).padStart(2, '0');
+}
+function quadParts(deg, phi){
+  const t = deg * D2R, p = phi * D2R;
+  return {
+    up: Math.asin(Math.max(-1, Math.min(1, -Math.sin(t) * Math.cos(p)))) * R2D,
+    left: Math.atan2(Math.sin(t) * Math.sin(p), Math.cos(t)) * R2D
+  };
+}
+const upDn = x => Math.abs(x) < 0.05 ? 'level' : (x > 0 ? 'up ' : 'down ') + F1(Math.abs(x)) + '°';
+const lfRt = x => x === null ? 'vertical' : Math.abs(x) < 0.05 ? 'straight ahead' : (x > 0 ? 'left ' : 'right ') + F1(Math.abs(x)) + '°';
+
+const v3 = {
+  dot: (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
+  nrm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; },
+  cr: (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]],
+  add: (a, b, k = 1) => [a[0] + k*b[0], a[1] + k*b[1], a[2] + k*b[2]],
+  mul: (a, k) => [a[0]*k, a[1]*k, a[2]*k]
+};
+function frameAt(d){
+  const Z = [0, 0, 1], dz = v3.dot(Z, d);
+  let up = v3.add(Z, d, -dz);
+  up = Math.hypot(up[0], up[1], up[2]) < 1e-6 ? [1, 0, 0] : v3.nrm(up);
+  return { up, right: v3.cr(d, up) };
+}
+function chain3d(feats){
+  let d = [1, 0, 0];
+  feats.forEach(f => {
+    f.d0 = d;
+    if(f.type !== 'quad' || !(f.deg > 0)) return;
+    const fr = frameAt(d), p = f.phi * D2R, t = f.deg * D2R;
+    f.c = v3.add(v3.mul(fr.up, Math.cos(p)), fr.right, Math.sin(p));
+    d = v3.nrm(v3.add(v3.mul(d, Math.cos(t)), f.c, -Math.sin(t)));
+    f.d1 = d;
+  });
+  return d;
+}
+
+/* ── Errors & Nominal OD Warning ── */
+const NOMINAL_OD = { 2: 2.375, 3: 3.5, 4: 4.5, 5: 5.563, 6: 6.625, 8: 8.625, 10: 10.75, 12: 12.75 };
+function bErr(msg){
+  $('#bErr').innerHTML = msg ? `<div class="alert err">⚠ ${esc(msg)}</div>` : '';
+}
+function bWarn(odIn){
+  const e = $('#bErr');
+  if(!e || odIn === null || e.innerHTML) return;
+  const act = NOMINAL_OD[Math.round(odIn * 1000) / 1000];
+  if(act){
+    e.innerHTML = `<div class="alert warn">OD ${odIn}" looks like a nominal pipe size. Actual OD for ${odIn}" NPS is <b>${act.toFixed(3)}"</b> — using nominal throws the angle off by ${Math.round((act / odIn - 1) * 100)}%.</div>`;
+  }
+}
+
+/* ── Unit Switching & Conversion ── */
+const U_PH = {
+  bOD: { in: 'e.g. 18.06', mm: 'e.g. 458.7', cm: 'e.g. 45.87' },
+  bOuter: { in: 'e.g. 56.40', mm: 'e.g. 1432.6', cm: 'e.g. 143.26' },
+  bInner: { in: 'e.g. 27.75', mm: 'e.g. 704.9', cm: 'e.g. 70.49' }
+};
+function applyUnit(prev){
+  $$('[data-ulab]').forEach(el => { el.textContent = uLab(); });
+  $$('#uUnit button').forEach(b => b.classList.toggle('active', b.dataset.u === UNIT));
+  Object.keys(U_PH).forEach(id => { const el = $('#' + id); if(el) el.placeholder = U_PH[id][UNIT]; });
+
+  if(prev && prev !== UNIT){
+    const dp = U_DEF[UNIT].dp;
+    const prevPer = 1 / U_DEF[prev].f;
+    const arcPer = (prev === 'in' && bUnit === 'ft') ? 12 : prevPer;
+    const conv = (id, per) => {
+      const el = $('#' + id);
+      if(!el) return;
+      const n = num(el.value);
+      if(n !== null) el.value = toU(n * per).toFixed(dp).replace(/\.?0+$/, '');
+    };
+    conv('bOD', prevPer);
+    ['bOuter', 'bInner', 'bLegB', 'bLegA', 'q12', 'q3', 'q6', 'q9'].forEach(id => conv(id, arcPer));
+    FEATS.forEach(f => ['o', 'i', 'len', 'q12', 'q3', 'q6', 'q9'].forEach(kk => {
+      const n = num(f[kk]);
+      if(n !== null) f[kk] = toU(n * arcPer).toFixed(dp).replace(/\.?0+$/, '');
+    }));
+    [SDET, ...FEATS.map(f => f.det).filter(Boolean)].forEach(d => ['mod', 'awt'].forEach(kk => {
+      const n = num(d[kk]);
+      if(n !== null) d[kk] = toU(n * prevPer).toFixed(dp).replace(/\.?0+$/, '');
+    }));
+    renderSDet();
+    if(FEATS.length) renderFeats();
+  }
+
+  const bc = $('#bUnitCol');
+  if(bc){
+    bc.hidden = !isImp();
+    if(!isImp()) bUnit = 'in';
+    $$('#bUnit .seg').forEach(x => x.classList.toggle('active', x.dataset.u === bUnit));
+  }
+  const al = arcUnitLab();
+  $$('.arcU').forEach(e => { e.textContent = al; });
+  computeBend();
+  try{ localStorage.setItem('agl_unit', UNIT); }catch(e){}
+}
+
+/* ── Nominal Elbow Class Helpers ── */
+function elbowClassMult(){
+  const v = $('#bClass').value;
+  return v === 'custom' ? num($('#bClassCustom').value) : parseFloat(v);
+}
+function elbowClassLabel(){
+  const v = $('#bClass').value;
+  if(v === '1.5') return 'Long-radius (1.5D)';
+  if(v === '1.0') return 'Short-radius (1.0D)';
+  if(v === '3.0') return '3D Bend (3.0D)';
+  if(v === '5.0') return '5D Bend (5.0D)';
+  return 'Custom ' + (num($('#bClassCustom').value) || '?') + 'D';
+}
+
+/* ── Metadata Chip Updater ── */
+function bendMeta(){
+  const g = id => { const e = $('#' + id); return e ? String(e.value).trim() : ''; };
+  const m = { proj: g('bProj'), dig: g('bDig'), date: g('bDate'), run: g('bRun'), fid: g('bFid') };
+  const parts = [];
+  if(m.date) parts.push('Date: ' + m.date);
+  if(m.proj) parts.push('Project #: ' + m.proj);
+  if(m.dig)  parts.push('Dig #: ' + m.dig);
+  if(m.run)  parts.push('Run #: ' + m.run);
+  if(m.fid)  parts.push('FID #: ' + m.fid);
+  parts.push(BEND && BEND.multi ? BEND.feats.length + ' features welded' : 'Elbow');
+  m.line = parts.join('  ·  ');
+
+  const chipParts = [m.proj && 'P:' + m.proj, m.dig, m.fid && 'FID ' + m.fid].filter(Boolean);
+  const chip = $('#metaChip');
+  if(chip){
+    chip.textContent = chipParts.length ? chipParts.join(' · ') : (m.date || 'Optional');
+    chip.className = 'badge' + (chipParts.length ? ' info' : '');
+  }
+  const hasExtras = num($('#bLegB').value) > 0 || num($('#bLegA').value) > 0 || detPairs(SDET, null).length > 0;
+  const exChip = $('#extrasChip');
+  if(exChip){
+    exChip.textContent = hasExtras ? 'Set' : 'Optional';
+    exChip.className = 'badge' + (hasExtras ? ' info' : '');
+  }
+  return m;
+}
+
+/* ── Multi-Feature Controls ── */
+const FT = {
+  elbow: 'Elbow (2 arcs)',
+  quad:  'Elbow — 4 arcs (rolled)',
+  bend:  'Field / cold bend',
+  pup:   'Pup / straight pipe',
+  miter: 'Miter / other (angle)'
+};
+function newFeat(i){
+  return { type: i % 2 === 1 ? 'pup' : 'elbow', o: '', i: '', len: '', ang: '', dir: 'same', q12: '', q3: '', q6: '', q9: '', det: newDet() };
+}
+function setFeatCount(n){
+  n = Math.max(2, Math.min(12, Math.round(n) || 2));
+  $('#bNFeat').value = n;
+  while(FEATS.length < n) FEATS.push(newFeat(FEATS.length));
+  FEATS.length = n;
+  renderFeats();
+  computeBend();
+  saveDraft();
+}
+function renderFeats(){
+  const al = arcUnitLab(), box = $('#fList');
+  box.innerHTML = '';
+  FEATS.forEach((f, ix) => {
+    const d = document.createElement('div');
+    d.className = 'feat-card';
+    const angled = f.type !== 'pup' && f.type !== 'quad';
+    const arcs = f.type === 'elbow' || f.type === 'bend';
+    d.innerHTML = `
+      <div class="feat-hdr">
+        <div class="feat-num">#${ix + 1}</div>
+        <div class="field" style="flex:1">
+          <select data-k="type" aria-label="Feature ${ix + 1} type">
+            ${Object.entries(FT).map(([k, v]) => `<option value="${k}"${k === f.type ? ' selected' : ''}>${v}</option>`).join('')}
+          </select>
+        </div>
+        ${ix > 0 && angled ? `<div class="field" style="flex:0 1 155px">
+          <select data-k="dir" aria-label="Turn direction">
+            <option value="same"${f.dir === 'same' ? ' selected' : ''}>Same way</option>
+            <option value="opp"${f.dir === 'opp' ? ' selected' : ''}>Opposite way</option>
+          </select>
+        </div>` : ''}
+      </div>
+      <div class="row ${f.type === 'quad' ? 'cols-4' : f.type === 'pup' ? 'cols-1' : ''}">
+        ${arcs ? `<div class="field"><label class="lbl">Outer Arc (<span class="arcU">${al}</span>)</label><input type="text" data-k="o" inputmode="decimal" value="${esc(f.o)}"/></div>
+        <div class="field"><label class="lbl">Inner Arc (<span class="arcU">${al}</span>)</label><input type="text" data-k="i" inputmode="decimal" value="${esc(f.i)}"/></div>` : ''}
+        ${f.type === 'quad' ? ['12','3','6','9'].map(c => `<div class="field"><label class="lbl">${c}:00 (<span class="arcU">${al}</span>)</label><input type="text" data-k="q${c}" inputmode="decimal" value="${esc(f['q'+c])}"/></div>`).join('') : ''}
+        ${f.type === 'pup' ? `<div class="field"><label class="lbl">Length GW–GW (<span class="arcU">${al}</span>)</label><input type="text" data-k="len" inputmode="decimal" value="${esc(f.len)}"/></div>` : ''}
+        ${f.type === 'miter' ? `<div class="field"><label class="lbl">Angle (°)</label><input type="text" data-k="ang" inputmode="decimal" value="${esc(f.ang)}"/></div>
+        <div class="field"><label class="lbl">Length (<span class="arcU">${al}</span>, opt.)</label><input type="text" data-k="len" inputmode="decimal" value="${esc(f.len)}" placeholder="optional"/></div>` : ''}
+      </div>
+      <details class="sub-acc" style="margin-top:8px">
+        <summary style="min-height:38px;padding:7px 10px;font-size:12px"><span>Feature #${ix + 1} FID / OD / AWT / Stamp</span><span class="badge">${detPairs(f.det || newDet(), (f.det || {}).fid).length ? 'Set' : 'Opt.'}</span></summary>
+        <div class="sub-body" data-det-slot></div>
+      </details>`;
+
+    d.querySelectorAll('[data-k]').forEach(el => {
+      const k = el.dataset.k;
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+        f[k] = el.value;
+        if(k === 'type') renderFeats();
+        computeBend();
+        saveDraft();
+      });
+    });
+    if(!f.det) f.det = newDet();
+    const slot = d.querySelector('[data-det-slot]');
+    slot.innerHTML = detBlockHTML(f.det, true);
+    wireDet(slot, f.det, renderFeats);
+    box.appendChild(d);
+  });
+}
+
+function readPair(){
+  QUAD = null;
+  if(BMETH !== 'quad') return [num($('#bOuter').value), num($('#bInner').value)];
+  const q = ['q12','q3','q6','q9'].map(id => num($('#' + id).value));
+  if(q.some(x => x === null)) return [null, null];
+  QUAD = quadSolve(...q);
+  return [QUAD.outer, QUAD.inner];
+}
+
+function readFeats(k, odIn){
+  const out = [];
+  let err = '', missing = '';
+  FEATS.forEach((f, ix) => {
+    const n = ix + 1, s = (ix === 0 || f.dir !== 'opp') ? 1 : -1;
+    if(f.type === 'pup'){
+      const L = num(f.len);
+      if(L === null){ missing = missing || 'Feature #' + n + ' length'; return; }
+      if(L < 0){ err = err || 'Feature #' + n + ': length cannot be negative.'; return; }
+      out.push({ n, type: 'pup', lenRaw: L, len: L * k, deg: 0, s });
+      return;
+    }
+    if(f.type === 'miter'){
+      const a = num(f.ang), L = num(f.len);
+      if(a === null){ missing = missing || 'Feature #' + n + ' angle'; return; }
+      if(a < 0 || a > 180){ err = err || 'Feature #' + n + ': angle must be 0–180°.'; return; }
+      out.push({ n, type: 'miter', deg: a, s, lenRaw: L && L > 0 ? L : null, len: L && L > 0 ? L * k : 0 });
+      return;
+    }
+    if(f.type === 'quad'){
+      const q = ['q12','q3','q6','q9'].map(c => num(f[c]));
+      if(q.some(x => x === null)){ missing = missing || 'Feature #' + n + ' 12/3/6/9 arcs'; return; }
+      if(q.some(x => x <= 0)){ err = err || 'Feature #' + n + ': arc lengths must be > 0.'; return; }
+      const Q = quadSolve(...q), r = (Q.outer - Q.inner) * k / odIn;
+      if(r <= 1e-6){ err = err || 'Feature #' + n + ': all 4 arcs are equal (straight pipe).'; return; }
+      if(r * R2D > 180){ err = err || 'Feature #' + n + ': result exceeds 180° — re-check arcs.'; return; }
+      const R = (Q.outer + Q.inner) * k / (2 * r);
+      out.push({ n, type: 'quad', quad: Q, outerRaw: Q.outer, innerRaw: Q.inner, deg: r * R2D, R, odMult: R / odIn, radStr: lenStr(R), s: 1, len: R * r, phi: Q.phi });
+      return;
+    }
+    const o = num(f.o), i = num(f.i);
+    if(o === null || i === null){ missing = missing || 'Feature #' + n + ' outer & inner arcs'; return; }
+    const O = o * k, I = i * k, d = O - I;
+    const bad = O <= 0 || I <= 0 ? 'arc lengths must be > 0.'
+              : d <= 0 ? 'outer (crown) arc must be longer than inner (belly) arc.'
+              : (d / odIn) * R2D > 180 ? 'result exceeds 180° — re-check arcs & OD.' : '';
+    if(bad){ err = err || 'Feature #' + n + ': ' + bad; return; }
+    const r = d / odIn, R = (O + I) / (2 * r);
+    out.push({ n, type: f.type, outerRaw: o, innerRaw: i, deg: r * R2D, R, odMult: R / odIn, radStr: lenStr(R), s, len: R * r });
+  });
+  return { feats: out, err, missing };
+}
+
+/* ── Main Calculation Engine ── */
+function setBlankResults(msg){
+  $('#bAngleVal').textContent = '—';
+  $('#bTakeoff').textContent = 'Included angle: —';
+  $('#bTakeoffDist').textContent = '';
+  $('#bRadVal').textContent = '—';
+  $('#bRadMult').textContent = msg || 'Enter OD & arcs';
+  $('#bRadBadge').innerHTML = '';
+  BEND = null;
+  $('#detailsCard').hidden = true;
+  $('#scaleBadge').hidden = true;
+  $('#emptySketch').hidden = false;
+  $('#bSketch').hidden = true;
+}
+
+function computeBend(){
+  bendMeta();
+  if(BMODE === 'multi') return computeMulti();
+
+  const [outerRaw, innerRaw] = readPair();
+  const od = num($('#bOD').value);
+  bErr(od !== null && od <= 0 ? 'Pipe OD must be greater than 0.' : '');
+  bWarn(null);
+
+  if(outerRaw === null || innerRaw === null || od === null || od <= 0){
+    setBlankResults('Enter OD & arcs');
+    return;
+  }
+
+  const k = isImp() ? (bUnit === 'ft' ? 12 : 1) : (1 / uDef().f);
+  const odIn = fromU(od);
+  const outer = outerRaw * k;
+  const inner = innerRaw * k;
+  const diff = outer - inner;
+  bWarn(odIn);
+
+  const bad = outer <= 0 || inner <= 0 ? 'Arc lengths must be greater than 0.'
+            : diff < 0 ? 'Outer (crown) arc must be longer than inner (belly) arc — check which is which.'
+            : (diff / odIn) * R2D > 180.05 ? 'Result exceeds 180° — re-check the arcs and pipe OD.' : '';
+  if(bad){
+    bErr(bad);
+    setBlankResults('Check inputs');
+    return;
+  }
+
+  const pos = x => (x !== null && x > 0) ? x : null;
+  const lb = pos(num($('#bLegB').value));
+  const la = pos(num($('#bLegA').value));
+
+  if(diff < 1e-6){
+    $('#bAngleVal').textContent = '0.0°';
+    $('#bTakeoff').textContent = 'Included angle: 180.0°';
+    $('#bTakeoffDist').textContent = 'Straight pipe (no bend)';
+    $('#bRadVal').textContent = '∞';
+    $('#bRadMult').textContent = 'straight / no bend';
+    $('#bRadBadge').innerHTML = '';
+    BEND = {
+      fid: $('#bFid').value.trim(), type: 'elbow', outerRaw, innerRaw, od, odIn,
+      unit: arcUnitLab(), deg: 0, takeoff: 180, radStr: '—', odMult: null, R: null,
+      legBRaw: lb, legARaw: la, legB: lb && lb * k, legA: la && la * k, quad: QUAD
+    };
+  } else {
+    const dRad = Math.min(Math.PI, diff / odIn);
+    const dDeg = dRad * R2D;
+    const takeoff = 180 - dDeg;
+    const R = (outer + inner) / (2 * dRad);
+    const odMult = R / odIn;
+    const takeoffDist = dDeg < 179.5 ? R * Math.tan(dRad / 2) : null;
+
+    $('#bAngleVal').textContent = F1(dDeg) + '°';
+    $('#bTakeoff').textContent = 'Included: ' + F1(takeoff) + '°';
+    $('#bTakeoffDist').textContent = takeoffDist !== null ? 'Take-off: ' + lenStrCompact(takeoffDist) : '180° Return (parallel legs)';
+
+    if(isImp()){
+      $('#bRadVal').textContent = ftIn(R);
+      $('#bRadMult').textContent = `${F2(R / 12)} ft · ${F2(R)} in (${F2(odMult)} × OD)`;
+    } else {
+      $('#bRadVal').textContent = fmtU(R);
+      $('#bRadMult').textContent = `(${F2(odMult)} × OD)`;
+    }
+
+    BEND = {
+      fid: $('#bFid').value.trim(), type: 'elbow', outerRaw, innerRaw, od, odIn,
+      unit: arcUnitLab(), deg: dDeg, takeoff, takeoffDist, radStr: lenStr(R), odMult, R,
+      legBRaw: lb, legARaw: la, legB: lb && lb * k, legA: la && la * k, quad: QUAD
+    };
+    if(QUAD) BEND.parts = quadParts(dDeg, QUAD.phi);
+
+    const mult = elbowClassMult();
+    if(mult && mult > 0){
+      const expR = mult * odIn;
+      const devIn = R - expR;
+      const ok = Math.abs(devIn) <= 0.05 * expR;
+      BEND.elbowClass = elbowClassLabel();
+      BEND.expMult = mult;
+      BEND.expRadStr = lenStr(expR);
+      BEND.devIn = devIn;
+      BEND.ok = ok;
+      $('#bRadBadge').innerHTML = `<span class="badge ${ok ? 'good' : 'warn'}">${ok ? '✓' : '⚠'} ${fmtUs(devIn)} vs ${mult}D</span>`;
+    } else {
+      $('#bRadBadge').innerHTML = '';
+    }
+  }
+
+  BEND_METHOD = QUAD
+    ? 'Field measurements: 1) OD  2) Arcs at 12, 3, 6 & 9 o\'clock, GW to GW (12:00 by level, looking downstream)'
+    : 'Field measurements: 1) OD  2) Inside (belly) arc, GW to GW  3) Outside (crown) arc, GW to GW';
+
+  $('#detailsCard').hidden = false;
+  $('#elbowCheck').hidden = false;
+  $('#bMultiRes').hidden = true;
+  $('#elbowCheck').innerHTML = singleTable(BEND);
+
+  drawBendSketch();
+}
+
+function computeMulti(){
+  const od = num($('#bOD').value);
+  bErr(od !== null && od <= 0 ? 'Pipe OD must be greater than 0.' : '');
+  bWarn(null);
+  if(od === null || od <= 0){ setBlankResults('Enter pipe OD'); return; }
+
+  const k = isImp() ? (bUnit === 'ft' ? 12 : 1) : (1 / uDef().f);
+  const odIn = fromU(od);
+  bWarn(odIn);
+  BEND_METHOD = 'Field measurements: OD, then each feature GW to GW (arcs for elbows/bends, length for pups)';
+
+  const { feats, err, missing } = readFeats(k, odIn);
+  if(err){ bErr(err); setBlankResults('Check feature inputs'); return; }
+  if(missing){ setBlankResults('Fill in ' + missing); return; }
+  if(!feats.some(f => f.deg > 0)){ setBlankResults('Add an angled feature'); return; }
+
+  const angled = feats.filter(f => f.deg > 0);
+  const is3d = angled.length > 0 && angled.every(f => f.type === 'quad');
+  const mixed = !is3d && angled.some(f => f.type === 'quad');
+  const total = feats.reduce((a, f) => a + f.deg, 0);
+  let net, up3 = null, left3 = null;
+  if(is3d){
+    const dN = chain3d(feats);
+    net = Math.acos(Math.max(-1, Math.min(1, dN[0]))) * R2D;
+    up3 = Math.asin(Math.max(-1, Math.min(1, dN[2]))) * R2D;
+    left3 = Math.hypot(dN[0], dN[1]) < 1e-4 ? null : Math.atan2(dN[1], dN[0]) * R2D;
+  } else {
+    net = Math.abs(feats.reduce((a, f) => a + f.s * f.deg, 0));
+  }
+
+  const pos = x => (x !== null && x > 0) ? x : null;
+  const lb = pos(num($('#bLegB').value));
+  const la = pos(num($('#bLegA').value));
+  const u = arcUnitLab();
+  const mult = elbowClassMult();
+  feats.forEach(f => { if(f.R && mult > 0){ f.devD = f.odMult - mult; f.ok = Math.abs(f.devD) <= 0.05 * mult; } });
+
+  BEND = {
+    multi: true, is3d, mixed, up3, left3, fid: $('#bFid').value.trim(), type: 'multi',
+    od, odIn, unit: u, feats, deg: net, takeoff: 180 - net, total,
+    legBRaw: lb, legARaw: la, legB: lb && lb * k, legA: la && la * k,
+    radStr: '—', odMult: null, outerRaw: 0, innerRaw: 0,
+    elbowClass: mult > 0 ? elbowClassLabel() : null, expMult: mult > 0 ? mult : undefined
+  };
+
+  $('#bAngleVal').textContent = F1(net) + '°';
+  $('#bTakeoff').textContent = 'Included: ' + F1(180 - net) + '°';
+  $('#bTakeoffDist').textContent = Math.abs(total - net) > 0.05 ? 'Total bending: ' + F1(total) + '°' : (is3d ? 'True 3-D combined' : feats.length + ' welded features');
+
+  const rs = feats.filter(f => f.R);
+  $('#bRadVal').innerHTML = rs.length ? `<span style="font-size:clamp(18px,4.5vw,24px)">${rs.map(f => '#' + f.n + ' ' + F2(f.odMult) + 'D').join(' · ')}</span>` : '—';
+  $('#bRadMult').textContent = rs.map(f => '#' + f.n + ' ' + lenStrCompact(f.R)).join(' | ');
+  $('#bRadBadge').innerHTML = is3d ? '<span class="badge info">True 3-D</span>' : '';
+
+  const row = (a, b, c) => `<div class="kv"><span>${a}</span><b${c ? ' style="color:' + c + '"' : ''}>${b}</b></div>`;
+  const fname = f => FT[f.type].split(' (')[0].replace(' — 4 arcs', '');
+
+  $('#detailsCard').hidden = false;
+  $('#elbowCheck').hidden = true;
+  $('#bMultiRes').hidden = false;
+  $('#bMultiRes').innerHTML = row('Pipe OD', fmtU(odIn)) + feats.map(f => {
+    const t = fname(f);
+    const dir = f.n > 1 && f.deg > 0 && f.type !== 'quad' ? (f.s > 0 ? ' · same way' : ' · opposite way') : '';
+    let html = '';
+    if(f.type === 'pup') html = row('#' + f.n + ' ' + t, F2(f.lenRaw) + ' ' + u);
+    else if(f.type === 'miter') html = row('#' + f.n + ' ' + t + dir, F1(f.deg) + '°' + (f.lenRaw ? ' · ' + F2(f.lenRaw) + ' ' + u : ''));
+    else {
+      const bad = f.quad && f.quad.closePct > 1;
+      const sub = (a, b, c) => `<div class="kv sub"><span>${a}</span><b${c ? ' style="color:' + c + '"' : ''}>${b}</b></div>`;
+      const arcs = f.type === 'quad'
+        ? sub('Arcs 12/3/6/9', f.quad.raw.map(F2).join(' / ') + ' ' + u) + sub('Outer / Inner (solved)', F2(f.outerRaw) + ' / ' + F2(f.innerRaw) + ' ' + u)
+        : sub('Outer / Inner arc', F2(f.outerRaw) + ' / ' + F2(f.innerRaw) + ' ' + u);
+      html = `<div class="kv" style="margin-top:6px"><span><b style="color:var(--ink)">#${f.n} ${t}${dir}</b></span><b style="color:var(--accent)">${F2(f.deg)}°</b></div>` +
+        arcs +
+        sub('Included angle', F2(180 - f.deg) + '°') +
+        sub('Centerline radius', f.radStr + ' (' + F2(f.odMult) + 'D)' + (f.ok === undefined ? '' : f.ok ? ' ✓' : ' ⚠'), f.ok === false ? 'var(--warn)' : '') +
+        (f.deg < 179.5 ? sub('Take-off distance', lenStr(f.R * Math.tan(f.deg * D2R / 2))) : '') +
+        (f.type === 'quad' ? sub('Crown position', clockStr(f.phi) + ' (looking downstream)') + sub('Closure (12+6 vs 3+9)', F2(f.quad.close) + ' ' + u + ' (' + F1(f.quad.closePct) + '%)' + (bad ? ' — re-measure' : ' ✓'), bad ? 'var(--warn)' : '') : '');
+    }
+    return html + detSubsHTML(FEATS[f.n - 1].det || newDet(), (FEATS[f.n - 1].det || {}).fid);
+  }).join('') +
+    '<div class="kv-sep"></div>' +
+    row('<b>Combined bend' + (is3d ? ' (true 3-D)' : ' (net)') + '</b>', F1(net) + '°', 'var(--good)') +
+    row('Included angle', F1(180 - net) + '°') +
+    (is3d ? row('Outgoing vs incoming', upDn(up3) + ' · ' + lfRt(left3)) : '') +
+    (Math.abs(total - net) > 0.05 ? row('Total bending (sum)', F1(total) + '°') : '') +
+    (mixed ? '<div class="alert warn">Mixed methods: measure every elbow with 4 arcs for a true 3-D roll result.</div>' : '');
+
+  drawBendSketch();
+}
+
+/* ── Shared Results Formatters (Table, Panel, JPG, TXT) ── */
+function legLines(v){
+  const u = v.unit, L = [];
+  if(v.legB) L.push('Straight before: ' + F2(v.legBRaw) + ' ' + u);
+  if(v.legA) L.push('Straight after: ' + F2(v.legARaw) + ' ' + u);
+  return L;
+}
+function singleData(v){
+  const u = v.unit, inp = [], res = [], roll = [], nom = [];
+  if(v.quad){
+    inp.push(['Arcs 12 / 3 / 6 / 9', v.quad.raw.map(F2).join(' / ') + ' ' + u]);
+    inp.push(['Outer arc (solved)', F2(v.outerRaw) + ' ' + u]);
+    inp.push(['Inner arc (solved)', F2(v.innerRaw) + ' ' + u]);
+  } else {
+    inp.push(['Outer arc (crown)', F2(v.outerRaw) + ' ' + u]);
+    inp.push(['Inner arc (belly)', F2(v.innerRaw) + ' ' + u]);
+  }
+  inp.push(['Pipe OD', fmtU(v.odIn)]);
+  legLines(v).forEach(x => { const i = x.indexOf(': '); inp.push([x.slice(0, i), x.slice(i + 2)]); });
+
+  res.push(['Bend angle (Δ)', F2(v.deg) + '°', 'g']);
+  res.push(['Included angle (180°−Δ)', F2(v.takeoff) + '°', 'b']);
+  if(v.R){
+    res.push(['Half-angle (Δ/2)', F2(v.deg / 2) + '°']);
+    res.push(['Centerline radius (R)', v.radStr + ' (' + F2(v.odMult) + 'D)', 'b']);
+    if(v.takeoffDist !== null && v.takeoffDist !== undefined){
+      res.push(['Take-off to tangent', lenStr(v.takeoffDist), 'b']);
+    }
+  }
+  if(v.quad){
+    roll.push(['Crown clock position', clockStr(v.quad.phi) + ' (downstream)', 'b']);
+    if(v.parts) roll.push(['Outgoing pipe (level in)', upDn(v.parts.up) + ' · ' + lfRt(v.parts.left)]);
+    roll.push(['Closure (12+6 vs 3+9)', F2(v.quad.close) + ' ' + u + ' (' + F1(v.quad.closePct) + '%)' + (v.quad.closePct > 1 ? ' ⚠' : ' ✓'), v.quad.closePct > 1 ? 'o' : 'n']);
+  }
+  if(v.expRadStr){
+    const ok = Math.abs(v.devIn) <= 0.05 * v.expMult * v.odIn;
+    nom.push(['Nominal class', v.elbowClass]);
+    nom.push(['Expected CL radius', v.expRadStr + ' (' + F2(v.expMult) + 'D)']);
+    nom.push(['Deviation', fmtUs(v.devIn) + ' (' + (v.devIn >= 0 ? '+' : '') + F2(v.devIn / v.odIn) + 'D)' + (ok ? ' ✓' : ' ⚠'), ok ? 'g' : 'o']);
+  }
+  return { inp, res, roll, nom };
+}
+function singleTable(v){
+  const D = singleData(v), col = { g: 'var(--good)', o: 'var(--warn)', b: 'var(--ink)' };
+  const rows = a => a.map(r => `<div class="kv"><span>${esc(r[0])}</span><b${r[2] && col[r[2]] ? ' style="color:' + col[r[2]] + '"' : ''}>${esc(r[1])}</b></div>`).join('');
+  const sep = '<div class="kv-sep"></div>';
+  const DP = detPairs(SDET, null);
+  return rows(D.inp) + sep + rows(D.res) + (D.roll.length ? sep + rows(D.roll) : '') + (D.nom.length ? sep + rows(D.nom) : '') + (DP.length ? sep + rows(DP) : '');
+}
+function singlePanel(v){
+  const D = singleData(v), col = { g: '#15803d', o: '#b45309', b: '#0f2942' };
+  const rows = a => a.map(r => `<div class="fv-row"><span>${esc(r[0])}</span><b style="color:${col[r[2]] || '#1e293b'}">${esc(r[1])}</b></div>`).join('');
+  const sep = '<div class="fv-sep"></div>';
+  return rows(D.inp) + sep + rows(D.res) + (D.roll.length ? sep + rows(D.roll) : '') + (D.nom.length ? sep + rows(D.nom) : '');
+}
+function singleJRows(v){
+  const D = singleData(v), map = { g: 'g', b: 'b', o: 'o' }, R = [['t', 'FIELD VALUES']];
+  D.inp.forEach(r => R.push(['n', r[0] + ': ' + r[1]]));
+  R.push(['d']);
+  D.res.forEach(r => R.push([map[r[2]] || 'n', r[0] + ': ' + r[1]]));
+  if(D.roll.length){ R.push(['d']); D.roll.forEach(r => R.push([map[r[2]] || 'n', r[0] + ': ' + r[1]])); }
+  if(D.nom.length){ R.push(['d']); D.nom.forEach(r => R.push([map[r[2]] || 'n', r[0] + ': ' + r[1]])); }
+  return R;
+}
+function singleTxtLines(v){
+  const D = singleData(v), L = [], pad = s => (s + ':').padEnd(32);
+  D.inp.forEach(r => L.push(pad(r[0]) + r[1]));
+  L.push('----------------------------------------------');
+  D.res.forEach(r => L.push(pad(r[0]) + r[1]));
+  if(D.roll.length){ L.push('----------------------------------------------'); D.roll.forEach(r => L.push(pad(r[0]) + r[1])); }
+  if(D.nom.length){ L.push('----------------------------------------------'); D.nom.forEach(r => L.push(pad(r[0]) + r[1])); }
+  return L;
+}
+function multiLines(v){
+  const u = v.unit, L = [];
+  if(v.legB) L.push('Straight before: ' + F2(v.legBRaw) + ' ' + u);
+  v.feats.forEach(f => {
+    const t = FT[f.type].split(' (')[0].replace(' — 4 arcs', '');
+    const dir = f.n > 1 && f.deg > 0 && f.type !== 'quad' ? (f.s > 0 ? ', same way' : ', opposite way') : '';
+    if(f.type === 'pup') L.push('#' + f.n + ' ' + t + ': ' + F2(f.lenRaw) + ' ' + u);
+    else if(f.type === 'miter') L.push('#' + f.n + ' ' + t + ': Δ ' + F1(f.deg) + '°' + dir + (f.lenRaw ? ', ' + F2(f.lenRaw) + ' ' + u : ''));
+    else if(f.type === 'quad') L.push('#' + f.n + ' ' + t + ': Δ ' + F1(f.deg) + '°, crown ' + clockStr(f.phi) + ', R ' + f.radStr + ' (' + F2(f.odMult) + 'D)');
+    else L.push('#' + f.n + ' ' + t + ': Δ ' + F1(f.deg) + '°' + dir + ', R ' + f.radStr + ' (' + F2(f.odMult) + 'D), outer ' + F2(f.outerRaw) + ' / inner ' + F2(f.innerRaw) + ' ' + u);
+  });
+  if(v.legA) L.push('Straight after: ' + F2(v.legARaw) + ' ' + u);
+  L.push('Combined bend' + (v.is3d ? ' (3-D)' : ' (net)') + ': ' + F1(v.deg) + '° (included ' + F1(v.takeoff) + '°)' + (v.is3d ? '; outgoing ' + upDn(v.up3) + ', ' + lfRt(v.left3) : '') + (Math.abs(v.total - v.deg) > 0.05 ? '; total bending ' + F1(v.total) + '°' : ''));
+  return L;
+}
+function multiRows(v){
+  const u = v.unit, R = [['t', 'FIELD VALUES'], ['n', 'Pipe OD: ' + fmtU(v.odIn)]];
+  if(v.legB) R.push(['n', 'Straight before: ' + F2(v.legBRaw) + ' ' + u]);
+  v.feats.forEach(f => {
+    const t = FT[f.type].split(' (')[0].replace(' — 4 arcs', '');
+    R.push(f.type === 'pup' ? ['n', '#' + f.n + ' ' + t + ': ' + F2(f.lenRaw) + ' ' + u]
+      : f.type === 'miter' ? ['b', '#' + f.n + ' ' + t + ': ' + F1(f.deg) + '°' + (f.n > 1 ? (f.s > 0 ? ' (same)' : ' (opp.)') : '')]
+      : f.type === 'quad' ? ['b', '#' + f.n + ' ' + t + ': ' + F1(f.deg) + '° · ' + F2(f.odMult) + 'D · ' + clockStr(f.phi)]
+      : ['b', '#' + f.n + ' ' + t + ': ' + F1(f.deg) + '° · ' + F2(f.odMult) + 'D' + (f.n > 1 ? (f.s > 0 ? ' (same)' : ' (opp.)') : '')]);
+  });
+  if(v.legA) R.push(['n', 'Straight after: ' + F2(v.legARaw) + ' ' + u]);
+  R.push(['d'], ['g', 'Combined' + (v.is3d ? ' (3-D)' : ' (net)') + ': ' + F1(v.deg) + '°'], ['b', 'Included angle: ' + F1(v.takeoff) + '°']);
+  if(v.is3d) R.push(['n', 'Outgoing: ' + upDn(v.up3) + ' · ' + lfRt(v.left3)]);
+  if(Math.abs(v.total - v.deg) > 0.05) R.push(['n', 'Total bending: ' + F1(v.total) + '°']);
+  return R;
+}
+
+/* ============================================================================
+   TRUE-TO-FORM ENGINEERING DRAWING ENGINE (1:1 ISOTROPIC SCALE, EXACT ANGLE)
+   - Zero angle clamping: 0° straight, 45°, 90° (dead perpendicular), 135°, 180° U-bend
+   - Exact R/OD proportion (up to 18D without any radius compression)
+   - Proportional straight legs when entered (with CAD breaks if very long)
+   - Outer & Inner arc GW-to-GW dimension arcs + collision-free labels
+   - Subtle engineering drafting grid + faint 90° vertical hairline near 90°
+   - Clock-face cross-section inset for 4-arc rolled elbows
+   ============================================================================ */
+function gridSVG(W, H){
+  if(!SHOW_GRID) return '';
+  let g = '<g stroke="#edf2f7" stroke-width="0.9">';
+  for(let x = 20; x < W; x += 20) g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`;
+  for(let y = 20; y < H; y += 20) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;
+  g += '</g>';
+  return g;
+}
+
+function clockInsetSVG(phiDeg, W){
+  const cx = 62, cy = 62, r = 34;
+  const rad = phiDeg * D2R;
+  // Clock: 12:00 = up (0,-1), 3:00 = right (1,0), 6:00 = down (0,1), 9:00 = left (-1,0)
+  const crx = cx + r * Math.sin(rad), cry = cy - r * Math.cos(rad);
+  const blx = cx - r * Math.sin(rad), bly = cy + r * Math.cos(rad);
+  return `<g>
+    <rect x="10" y="10" width="114" height="122" rx="9" fill="#ffffff" fill-opacity="0.94" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="67" y="23" text-anchor="middle" font-size="8.5" font-weight="800" fill="#475569">LOOKING DOWNSTREAM</text>
+    <circle cx="${cx+5}" cy="${cy+10}" r="${r}" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+    <circle cx="${cx+5}" cy="${cy+10}" r="${r-7}" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+    <text x="${cx+5}" y="${cy+10-r-3}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748b">12</text>
+    <text x="${cx+5+r+6}" y="${cy+13}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748b">3</text>
+    <text x="${cx+5}" y="${cy+10+r+9}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748b">6</text>
+    <text x="${cx+5-r-6}" y="${cy+13}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748b">9</text>
+    <line x1="${F1(blx+5)}" y1="${F1(bly+10)}" x2="${F1(crx+5)}" y2="${F1(cry+10)}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3 2"/>
+    <circle cx="${F1(crx+5)}" cy="${F1(cry+10)}" r="4.5" fill="#15803d" stroke="#fff" stroke-width="1.2"/>
+    <circle cx="${F1(blx+5)}" cy="${F1(bly+10)}" r="3.5" fill="#1d4ed8" stroke="#fff" stroke-width="1"/>
+    <text x="67" y="125" text-anchor="middle" font-size="9.5" font-weight="800" fill="#15803d">Crown ${clockStr(phiDeg)}</text>
+  </g>`;
+}
+
+function drawBendSketch(){
+  const sk = $('#bSketch'), emp = $('#emptySketch'), sb = $('#scaleBadge');
+  if(!BEND){
+    sk.hidden = true; emp.hidden = false; sb.hidden = true;
+    return;
+  }
+  emp.hidden = true; sk.hidden = false;
+  if(BEND.multi) return drawMultiSketch();
+
+  const v = BEND, u = v.unit, mm = bendMeta();
+  const W = 640, H = 420;
+  const halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"';
+
+  // Special case: Straight pipe (Δ ≈ 0°)
+  if(v.deg < 0.05){
+    sb.hidden = false; sb.textContent = '1:1 Straight Pipe'; sb.className = 'badge good';
+    const cy = 210, ph = 38;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Straight pipe sketch">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>${gridSVG(W,H)}
+      <line x1="80" y1="${cy+7}" x2="560" y2="${cy+7}" stroke="#0f172a" stroke-opacity=".10" stroke-width="${ph*2+4}"/>
+      <rect x="80" y="${cy-ph}" width="480" height="${ph*2}" fill="#94a3b8" stroke="#1e293b" stroke-width="1.6"/>
+      <rect x="80" y="${cy-ph+8}" width="480" height="${ph*0.42}" fill="#e2e8f0" opacity=".7"/>
+      <line x1="210" y1="${cy-ph-5}" x2="210" y2="${cy+ph+5}" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+      <line x1="430" y1="${cy-ph-5}" x2="430" y2="${cy+ph+5}" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+      <line x1="55" y1="${cy}" x2="585" y2="${cy}" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="8 4 2 4"/>
+      <text x="210" y="${cy+ph+22}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" ${halo}>GW</text>
+      <text x="430" y="${cy+ph+22}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" ${halo}>GW</text>
+      <text x="320" y="${cy-ph-22}" text-anchor="middle" font-size="15" font-weight="800" fill="#15803d" ${halo}>Bend Δ = 0.0° (Straight Pipe)</text>
+      <text x="320" y="${cy+ph+44}" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" ${halo}>Outer = Inner = ${F2(v.outerRaw)} ${esc(u)}</text>
+    </svg>`;
+    renderSketchShell(sk, mm, 'CALCULATED BEND ANGLE', svg, singlePanel(v));
+    return;
+  }
+
+  // TRUE-TO-FORM GEOMETRY (Model units: Pipe OD = 2, half-OD h = 1)
+  // EXACT bend deflection angle thD (NO clamping! 0.1° to 180.0°)
+  const thD = v.deg;
+  const th = thD * D2R;
+  const cs = Math.cos(th), sn = Math.sin(th);
+  const sgn = FLIP_Y ? -1 : 1; // +1 = standard bend upward, -1 = flipped downward
+
+  const rrRaw = v.odMult;
+  const rrClamped = Math.max(0.52, Math.min(18, rrRaw));
+  const exactRadius = rrRaw >= 0.52 && rrRaw <= 18;
+  const h = 1;
+  const Rc = rrClamped * 2 * h;
+
+  // Straight pipe legs: proportional when entered (capped with CAD break if huge), balanced stubs otherwise
+  const Ldef = Math.max(2.2, Math.min(4.2, 1.85 + 0.24 * Rc));
+  const Lcap = Math.max(7.5, 2.2 * Rc);
+  const LinRaw = v.legB ? (v.legB / v.odIn) * 2 : Ldef;
+  const LoutRaw = v.legA ? (v.legA / v.odIn) * 2 : Ldef;
+  const LinBreak = v.legB && LinRaw > Lcap;
+  const LoutBreak = v.legA && LoutRaw > Lcap;
+  const Lin = LinBreak ? Lcap : Math.max(1.2, LinRaw);
+  const Lout = LoutBreak ? Lcap : Math.max(1.2, LoutRaw);
+
+  // Model point along arc: center of curvature O = (0, -sgn*Rc)
+  // Incoming centerline runs along y = 0 from x = -Lin to x = 0 (GW 1)
+  // For radial offset o from centerline: o = -h is INNER (throat/belly), o = +h is OUTER (heel/crown)
+  const Pm = (r, b) => [r * Math.sin(b), sgn * (-Rc + r * Math.cos(b))];
+  const leg = o => {
+    const r = Rc + o;
+    const e = Pm(r, th);
+    return {
+      r,
+      a: [-Lin, sgn * o],
+      b: [0, sgn * o],
+      e,
+      f: [e[0] + Lout * cs, e[1] - sgn * Lout * sn]
+    };
+  };
+
+  // Point of intersection (PI) is geometrically finite and clean for Δ <= 140°
+  const showPI = thD <= 140;
+  const PIm = showPI ? [Rc * Math.tan(th / 2), 0] : null;
+  const showO = rrClamped <= 5.8 || !showPI;
+
+  // Compute strict bounding box of pipe + dimension arcs + PI (if shown) + O (if shown)
+  const pts = [];
+  if(showPI) pts.push(PIm, [PIm[0] + 1.15, 0]);
+  if(showO) pts.push([0, -sgn * Rc]);
+  [-1.65 * h, 1.65 * h].forEach(o => {
+    const L = leg(o);
+    pts.push(L.a, L.b, L.e, L.f,
+      [L.a[0] - 0.35, L.a[1]],
+      [L.f[0] + 0.35 * cs, L.f[1] - sgn * 0.35 * sn]);
+    const steps = 24;
+    for(let k = 1; k < steps; k++) pts.push(Pm(L.r, th * k / steps));
+  });
+
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const minx = Math.min(...xs), maxx = Math.max(...xs);
+  const miny = Math.min(...ys), maxy = Math.max(...ys);
+
+  // Strict 1:1 isotropic scale (scX === scY) with generous margins for labels
+  const mL = v.quad ? 132 : 34;
+  const mR = 78, mT = 44, mB = 54;
+  const sc = Math.min((W - mL - mR) / Math.max(maxx - minx, 1e-4), (H - mT - mB) / Math.max(maxy - miny, 1e-4));
+  const ox = mL + ((W - mL - mR) - (maxx - minx) * sc) / 2 - minx * sc;
+  const oy = mT + ((H - mT - mB) - (maxy - miny) * sc) / 2 - miny * sc;
+  const T = p => [ox + p[0] * sc, oy + p[1] * sc];
+
+  // Sweep flag for SVG arc: for sgn=+1 (upward), counterclockwise = 0; for sgn=-1 (downward), clockwise = 1
+  const sweepPipe = sgn > 0 ? 0 : 1;
+
+  // Split arcs > 150° into two halves so 180° semicircles never suffer SVG endpoint ambiguity
+  const arcSeg = (r, b0, b1) => {
+    const R = r * sc;
+    if(Math.abs(b1 - b0) > 2.5){
+      const bm = (b0 + b1) / 2;
+      const pm = T(Pm(r, bm)), pe = T(Pm(r, b1));
+      return `A${F1(R)} ${F1(R)} 0 0 ${sweepPipe} ${F1(pm[0])} ${F1(pm[1])} A${F1(R)} ${F1(R)} 0 0 ${sweepPipe} ${F1(pe[0])} ${F1(pe[1])}`;
+    }
+    const pe = T(Pm(r, b1));
+    return `A${F1(R)} ${F1(R)} 0 0 ${sweepPipe} ${F1(pe[0])} ${F1(pe[1])}`;
+  };
+  const pathAt = o => {
+    const L = leg(o), a = T(L.a), b = T(L.b), f = T(L.f);
+    return `M${F1(a[0])} ${F1(a[1])} L${F1(b[0])} ${F1(b[1])} ${arcSeg(L.r, 0, th)} L${F1(f[0])} ${F1(f[1])}`;
+  };
+
+  // Shaded cylindrical metallic steel pipe body (28 bands, lit from upper-front)
+  const NB = 28, bw = (2 * h / NB) * sc + 0.9;
+  let bands = '';
+  for(let i = 0; i < NB; i++){
+    const o = -h + (i + 0.5) * (2 * h / NB);
+    const n = (sgn * o) / h;
+    const nz = Math.sqrt(Math.max(0, 1 - n * n));
+    const dot = Math.max(0, -0.42 * n + 0.91 * nz);
+    const spec = Math.pow(dot, 24) * 0.52;
+    const amb = 0.34 + 0.66 * dot;
+    const ch = base => Math.round(Math.min(255, base * amb + 255 * spec));
+    bands += `<path d="${pathAt(o)}" fill="none" stroke="rgb(${ch(134)},${ch(149)},${ch(165)})" stroke-width="${F1(bw)}"/>`;
+  }
+
+  // Open pipe cut end faces
+  const endA = T(leg(0).a), endB = T(leg(0).f);
+  const erx = Math.max(3, 0.24 * h * sc), ery = h * sc;
+  const endFace = (c, rot) => `<g transform="rotate(${F1(rot)} ${F1(c[0])} ${F1(c[1])})">
+    <ellipse cx="${F1(c[0])}" cy="${F1(c[1])}" rx="${F1(erx)}" ry="${F1(ery)}" fill="#94a3b8" stroke="#1e293b" stroke-width="1.3"/>
+    <ellipse cx="${F1(c[0])}" cy="${F1(c[1])}" rx="${F1(erx * 0.78)}" ry="${F1(ery * 0.85)}" fill="url(#boreGrad)"/></g>`;
+
+  // Girth welds at both ends of the elbow
+  const wW = Math.max(4.5, 0.16 * h * sc);
+  const weld = (p, q) => `<line x1="${F1(p[0])}" y1="${F1(p[1])}" x2="${F1(q[0])}" y2="${F1(q[1])}" stroke="#1e293b" stroke-width="${F1(wW + 1.4)}" stroke-linecap="round"/>
+    <line x1="${F1(p[0])}" y1="${F1(p[1])}" x2="${F1(q[0])}" y2="${F1(q[1])}" stroke="#f59e0b" stroke-width="${F1(wW * 0.52)}" stroke-linecap="round"/>`;
+  const w1a = T([0, -1.1 * h]), w1b = T([0, 1.1 * h]);
+  const w2a = T(Pm(Rc - 1.1 * h, th)), w2b = T(Pm(Rc + 1.1 * h, th));
+
+  // Optional CAD break symbols if straight legs were capped
+  let breaksSvg = '';
+  const drawBreak = (pt, angRad) => {
+    const c = T(pt), deg = -sgn * angRad * R2D;
+    const bh = h * sc * 1.18;
+    return `<g transform="rotate(${F1(deg)} ${F1(c[0])} ${F1(c[1])})">
+      <line x1="${F1(c[0]-3)}" y1="${F1(c[1]-bh)}" x2="${F1(c[0]-3)}" y2="${F1(c[1]+bh)}" stroke="#ffffff" stroke-width="5"/>
+      <line x1="${F1(c[0]-5)}" y1="${F1(c[1]-bh)}" x2="${F1(c[0]-5)}" y2="${F1(c[1]+bh)}" stroke="#1e293b" stroke-width="1.3"/>
+      <line x1="${F1(c[0]+1)}" y1="${F1(c[1]-bh)}" x2="${F1(c[0]+1)}" y2="${F1(c[1]+bh)}" stroke="#1e293b" stroke-width="1.3"/>
+    </g>`;
+  };
+  if(LinBreak) breaksSvg += drawBreak([-Lin * 0.55, 0], 0);
+  if(LoutBreak){
+    const e0 = Pm(Rc, th);
+    breaksSvg += drawBreak([e0[0] + Lout * 0.55 * cs, e0[1] - sgn * Lout * 0.55 * sn], th);
+  }
+
+  // Outer & Inner GW-to-GW dimension arcs
+  const gapModel = 14 / sc;
+  const rDo = Rc + h + gapModel;
+  const rDi = Rc - h - gapModel;
+  const showInnerDimArc = (Rc - h) * sc > 24 && rDi > 0.22;
+  const dimArcPath = r => {
+    const a = T(Pm(r, 0));
+    return `M${F1(a[0])} ${F1(a[1])} ${arcSeg(r, 0, th)}`;
+  };
+  const extLine = (r0, r1, b) => {
+    const a = T(Pm(r0, b)), e = T(Pm(r1, b));
+    return `<line x1="${F1(a[0])}" y1="${F1(a[1])}" x2="${F1(e[0])}" y2="${F1(e[1])}" stroke="#475569" stroke-width="0.95" stroke-dasharray="3 2"/>`;
+  };
+  let dimSvg = '';
+  // Outer arc dimension (always visible)
+  dimSvg += extLine(Rc + 1.12 * h, rDo + 5 / sc, 0) + extLine(Rc + 1.12 * h, rDo + 5 / sc, th);
+  dimSvg += `<path d="${dimArcPath(rDo)}" fill="none" stroke="#0f2942" stroke-width="1.35" marker-start="url(#arw)" marker-end="url(#arw)"/>`;
+  // Inner arc dimension (arc when space permits)
+  if(showInnerDimArc){
+    dimSvg += extLine(Rc - 1.12 * h, Math.max(0.05, rDi - 5 / sc), 0) + extLine(Rc - 1.12 * h, Math.max(0.05, rDi - 5 / sc), th);
+    dimSvg += `<path d="${dimArcPath(rDi)}" fill="none" stroke="#1d4ed8" stroke-width="1.25" marker-start="url(#arwB)" marker-end="url(#arwB)"/>`;
+  }
+
+  // Centerline, Tangent Extensions, PI, and Angle Arcs
+  const ciSi = T([-Lin - 0.28, 0]);
+  const ciEo = T(leg(0).f);
+  const Os = T([0, -sgn * Rc]);
+  const cMid = T(Pm(Rc, th / 2));
+
+  let piSvg = '', PI = null, rA = 44;
+  if(showPI){
+    PI = T(PIm);
+    const PIx = PI[0], PIy = PI[1];
+    rA = Math.max(30, Math.min(48, sc * Math.min(Rc * Math.tan(th / 2) * 0.72, 2.2)));
+    const extRightX = Math.min(W - 14, PIx + rA + 52);
+    const cbA = [PIx - (rA + 16) * cs, PIy + sgn * (rA + 16) * sn];
+    const cbB = [ciEo[0] + 10 * cs, ciEo[1] - sgn * 10 * sn];
+    const tA = [PIx - rA, PIy];
+    const tB = [PIx + rA * cs, PIy - sgn * rA * sn];
+    const dB = [PIx + rA, PIy];
+    const swPI = sgn > 0 ? 1 : 0;
+
+    // Subtle 90-degree vertical reference hairline through PI when angle is near 90° (75°..105°)
+    let ref90 = '';
+    if(thD >= 75 && thD <= 105){
+      const refEndY = sgn > 0 ? Math.max(16, PIy - rA - 48) : Math.min(H - 16, PIy + rA + 48);
+      ref90 = `<line x1="${F1(PIx)}" y1="${F1(PIy)}" x2="${F1(PIx)}" y2="${F1(refEndY)}" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="2 3"/>`;
+      if(Math.abs(thD - 90) < 0.15){
+        const sq = 13;
+        ref90 += `<path d="M${F1(PIx+sq)} ${F1(PIy)} L${F1(PIx+sq)} ${F1(PIy-sgn*sq)} L${F1(PIx)} ${F1(PIy-sgn*sq)}" fill="none" stroke="#15803d" stroke-width="1.6"/>`;
+      }
+    }
+
+    piSvg = `${ref90}
+      <line x1="${F1(ciSi[0])}" y1="${F1(PIy)}" x2="${F1(extRightX)}" y2="${F1(PIy)}" stroke="#dc2626" stroke-width="1.15" stroke-dasharray="5 3" opacity=".82"/>
+      <line x1="${F1(cbA[0])}" y1="${F1(cbA[1])}" x2="${F1(cbB[0])}" y2="${F1(cbB[1])}" stroke="#dc2626" stroke-width="1.15" stroke-dasharray="5 3" opacity=".82"/>
+      <path d="M${F1(tA[0])} ${F1(tA[1])} A${F1(rA)} ${F1(rA)} 0 0 ${swPI} ${F1(tB[0])} ${F1(tB[1])}" fill="none" stroke="#1d4ed8" stroke-width="2.1"/>
+      <path d="M${F1(tB[0])} ${F1(tB[1])} A${F1(rA)} ${F1(rA)} 0 0 ${swPI} ${F1(dB[0])} ${F1(dB[1])}" fill="none" stroke="#15803d" stroke-width="2.6"/>
+      <circle cx="${F1(PIx)}" cy="${F1(PIy)}" r="3.8" fill="#dc2626" stroke="#fff" stroke-width="1.2"/>`;
+  } else {
+    // Large bends (>140° up to 180° return U-bend): show central angle Δ around center of curvature O
+    const rC = Math.max(18, Math.min(34, (Rc - h) * sc * 0.55));
+    const p1 = T(Pm(0, 0)), p2 = T(Pm(0, th));
+    const g1 = T([0, 0]), g2 = T(Pm(Rc, th));
+    const aStart = [Os[0], Os[1] + sgn * rC];
+    const aMid = [Os[0] + rC * Math.sin(th / 2), Os[1] + sgn * rC * Math.cos(th / 2)];
+    const aEnd = [Os[0] + rC * Math.sin(th), Os[1] + sgn * rC * Math.cos(th)];
+    piSvg = `
+      <line x1="${F1(Os[0])}" y1="${F1(Os[1])}" x2="${F1(g1[0])}" y2="${F1(g1[1])}" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3" opacity=".8"/>
+      <line x1="${F1(Os[0])}" y1="${F1(Os[1])}" x2="${F1(g2[0])}" y2="${F1(g2[1])}" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3" opacity=".8"/>
+      <path d="M${F1(aStart[0])} ${F1(aStart[1])} A${F1(rC)} ${F1(rC)} 0 0 ${sweepPipe} ${F1(aMid[0])} ${F1(aMid[1])} A${F1(rC)} ${F1(rC)} 0 0 ${sweepPipe} ${F1(aEnd[0])} ${F1(aEnd[1])}" fill="none" stroke="#15803d" stroke-width="2.6"/>`;
+  }
+
+  // ── Collision-Free Smart Label Placement ──
+  const Ex = Pm(Rc, th), Fx = leg(0).f;
+  const segD = (p, a, b) => {
+    const vx = b[0] - a[0], vy = b[1] - a[1];
+    const d2 = vx * vx + vy * vy || 1e-9;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / d2));
+    return Math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vy);
+  };
+  const distCL = q => {
+    const p = [(q[0] - ox) / sc, (q[1] - oy) / sc];
+    let d = Math.min(segD(p, [-Lin, 0], [0, 0]), segD(p, Ex, Fx));
+    const dx = p[0], dy = sgn * p[1] + Rc;
+    const bb = Math.atan2(dx, dy);
+    if(bb >= 0 && bb <= th) d = Math.min(d, Math.abs(Math.hypot(dx, dy) - Rc));
+    return d;
+  };
+  const box = (cx, cy, t, anchor, sz = 12) => {
+    const w = t.length * sz * 0.58;
+    const x0 = anchor === 'end' ? cx - w : anchor === 'start' ? cx : cx - w / 2;
+    return [x0, cy - sz, x0 + w, cy + 4];
+  };
+  const hit = (a, b) => !(a[2] + 4 < b[0] || b[2] + 4 < a[0] || a[3] + 3 < b[1] || b[3] + 3 < a[1]);
+  const hitCirc = (r, c, rad0) => {
+    if(!c || rad0 <= 0) return false;
+    const dx = Math.max(r[0] - c[0], 0, c[0] - r[2]);
+    const dy = Math.max(r[1] - c[1], 0, c[1] - r[3]);
+    return dx * dx + dy * dy < rad0 * rad0;
+  };
+  const onPipe = r => {
+    for(const fx of [0, .25, .5, .75, 1])
+      for(const fy of [0, .5, 1])
+        if(distCL([r[0] + fx * (r[2] - r[0]), r[1] + fy * (r[3] - r[1])]) < h * 1.12) return true;
+    return false;
+  };
+  const taken = [];
+  if(v.quad) taken.push([8, 8, 128, 136]); // reserve clock-face inset
+  if(PI) taken.push([PI[0] - 5, PI[1] - 5, PI[0] + 5, PI[1] + 5]);
+
+  // Reserve GW tags
+  const gwPos = b => T(Pm(Rc + h + 28 / sc, b));
+  [0, th].forEach(b => { const q = gwPos(b); taken.push([q[0] - 12, q[1] - 8, q[0] + 12, q[1] + 6]); });
+
+  const place = (p0, dirs, dists, t, anchor, piR, sz = 12) => {
+    let best = null, bestBad = 1e9;
+    for(const dir of dirs){
+      const L = Math.hypot(dir[0], dir[1]) || 1;
+      for(const d of dists){
+        const c = [p0[0] + d * dir[0] / L, p0[1] + d * dir[1] / L + 4];
+        const b = box(c[0], c[1], t, anchor, sz);
+        const bad =
+          (b[0] < 8 || b[2] > W - 8 || b[1] < 14 || b[3] > H - 10 ? 120 : 0) +
+          (taken.some(q => hit(q, b)) ? 60 : 0) +
+          (hitCirc(b, PI, piR) ? 25 : 0) +
+          (onPipe(b) ? 18 : 0);
+        if(bad === 0){ taken.push(b); return c; }
+        if(bad < bestBad){ bestBad = bad; best = [c, b]; }
+      }
+    }
+    taken.push(best[1]);
+    return best[0];
+  };
+
+  const around = [[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1],[1,1]];
+  const txtD = `Bend Δ ${F1(v.deg)}°`;
+  const txtT = `Incl. ${F1(v.takeoff)}°`;
+  const txtO = `Outer ${F2(v.outerRaw)} ${u}`;
+  const txtI = `Inner ${F2(v.innerRaw)} ${u}`;
+  const txtR = `R = ${lenStrCompact(v.R)} (${F2(v.odMult)}D)`;
+
+  const leader = (lab, anc, col, anchor = 'middle') => {
+    const ly = lab[1] - 4;
+    const lx = anchor === 'end' ? lab[0] - 8 : anchor === 'start' ? lab[0] + 8 : lab[0];
+    if(Math.hypot(lx - anc[0], ly - anc[1]) < 26) return '';
+    const sy = ly + (anc[1] > ly ? 7 : -9);
+    return `<line x1="${F1(lx)}" y1="${F1(sy)}" x2="${F1(anc[0])}" y2="${F1(anc[1])}" stroke="${col}" stroke-width="1" opacity=".75"/>
+      <circle cx="${F1(anc[0])}" cy="${F1(anc[1])}" r="2.2" fill="${col}"/>`;
+  };
+
+  let angleLabels = '';
+  if(PI){
+    const aD = (thD / 2) * D2R;
+    const aT = ((180 + thD) / 2) * D2R;
+    const uD = [Math.cos(aD), -sgn * Math.sin(aD)];
+    const uT = [Math.cos(aT), -sgn * Math.sin(aT)];
+    const pD = place(PI, [uD, [1, -sgn*0.3], [1, sgn*0.3], ...around], [rA + 10, rA + 22, rA + 38, rA + 54], txtD, 'start', rA + 4, 13.5);
+    const pT = place(PI, [uT, [-1, -sgn*0.5], [-0.5, -sgn], ...around], [rA + 12, rA + 24, rA + 40, rA + 56], txtT, 'end', rA + 4, 12.5);
+    const tArcMid = [PI[0] + rA * uT[0], PI[1] + rA * uT[1]];
+    angleLabels = `
+      <text x="${F1(pD[0])}" y="${F1(pD[1])}" text-anchor="start" font-size="13.5" font-weight="800" fill="#15803d" ${halo}>${esc(txtD)}</text>
+      ${leader(pT, tArcMid, '#1d4ed8', 'end')}
+      <text x="${F1(pT[0])}" y="${F1(pT[1])}" text-anchor="end" font-size="12.5" font-weight="800" fill="#1d4ed8" ${halo}>${esc(txtT)}</text>`;
+  } else {
+    const pD = place(Os, [[-1, 0], [-1, 0.35], [-1, -0.35], [0, sgn], ...around], [14, 26, 40, 56, 76], txtD, 'end', 0, 14);
+    angleLabels = `<text x="${F1(pD[0])}" y="${F1(pD[1])}" text-anchor="end" font-size="14" font-weight="800" fill="#15803d" ${halo}>${esc(txtD)}</text>`;
+  }
+
+  // Outer & Inner arc labels + leaders if shifted
+  const mAngle = th / 2;
+  const radOut = [Math.sin(mAngle), sgn * Math.cos(mAngle)];
+  const ancOut = T(Pm(rDo, mAngle));
+  const ancIn = T(Pm(showInnerDimArc ? rDi : Rc - h, mAngle));
+  const pOut = place(ancOut, [radOut, [0.4, sgn], [1, sgn*0.6], [0, sgn], [-0.4, sgn], ...around], [14, 24, 38, 56, 78, 104], txtO, 'middle', rA + 12, 12);
+  const pIn  = place(ancIn,  [[-radOut[0], -radOut[1]], [0, -sgn], [-1, -sgn*0.4], [-1, 0], ...around], [14, 26, 42, 62, 86, 114], txtI, 'middle', rA + 12, 12);
+
+  let oSvg = '';
+  if(showO){
+    const pO = place([Os[0], Os[1]], [[-1, -sgn*0.5], [-1, sgn*0.5], [-1, -sgn*0.15], [0, -sgn], [0, sgn], ...around], [14, 26, 42, 60, 82, 106], txtR, 'end', 0, 11.5);
+    oSvg = `<line x1="${F1(Os[0])}" y1="${F1(Os[1])}" x2="${F1(cMid[0])}" y2="${F1(cMid[1])}" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4 3"/>
+      <circle cx="${F1(Os[0])}" cy="${F1(Os[1])}" r="3" fill="#475569"/>
+      <text x="${F1(pO[0])}" y="${F1(pO[1])}" text-anchor="end" font-size="11.5" font-weight="700" fill="#475569" ${halo}>${esc(txtR)}</text>`;
+  }
+
+  const gwTag = b => {
+    const q = gwPos(b);
+    return `<text x="${F1(q[0])}" y="${F1(q[1] + 4)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#334155" ${halo}>GW</text>`;
+  };
+
+  // Scale status badge
+  sb.hidden = false;
+  if(exactRadius){
+    sb.textContent = '1:1 True Scale · Exact Angle';
+    sb.className = 'badge good';
+  } else {
+    sb.textContent = 'Exact Angle · Radius Scaled';
+    sb.className = 'badge info';
+  }
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="True-to-form ${F1(v.deg)} degree bend drawing">
+    <defs>
+      <marker id="arw" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#0f2942"/></marker>
+      <marker id="arwB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#1d4ed8"/></marker>
+      <radialGradient id="boreGrad" cx="38%" cy="38%" r="72%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></radialGradient>
+    </defs>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
+    ${gridSVG(W, H)}
+    <!-- Soft layered ground shadow (no SVG filter — 100% crisp on iOS & Android export) -->
+    <path d="${pathAt(0)}" fill="none" stroke="#0f172a" stroke-opacity=".07" stroke-width="${F1(2 * h * sc + 8)}" transform="translate(4 7)"/>
+    <path d="${pathAt(0)}" fill="none" stroke="#0f172a" stroke-opacity=".06" stroke-width="${F1(2 * h * sc + 2)}" transform="translate(3 5)"/>
+    <!-- Shaded steel pipe body -->
+    ${bands}
+    <path d="${pathAt(-h)}" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+    <path d="${pathAt(h)}" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+    ${endFace(endA, 0)}${endFace(endB, -sgn * thD)}
+    ${breaksSvg}
+    <!-- Girth welds -->
+    ${weld(w1a, w1b)}${weld(w2a, w2b)}
+    ${gwTag(0)}${gwTag(th)}
+    <!-- Outer & Inner GW-to-GW arc dimensions -->
+    ${dimSvg}
+    <!-- Centerline -->
+    <path d="${pathAt(0)}" fill="none" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="8 3 2 3" opacity=".95"/>
+    <!-- PI tangents & exact angle arcs -->
+    ${piSvg}
+    ${oSvg}
+    <!-- Labels -->
+    ${angleLabels}
+    ${leader(pOut, ancOut, '#0f2942')}
+    <text x="${F1(pOut[0])}" y="${F1(pOut[1])}" text-anchor="middle" font-size="12" font-weight="800" fill="#0f2942" ${halo}>${esc(txtO)}</text>
+    ${leader(pIn, ancIn, '#1d4ed8')}
+    <text x="${F1(pIn[0])}" y="${F1(pIn[1])}" text-anchor="middle" font-size="12" font-weight="800" fill="#1d4ed8" ${halo}>${esc(txtI)}</text>
+    ${v.quad ? clockInsetSVG(v.quad.phi, W) : ''}
+    <text x="${W - 10}" y="${H - 9}" text-anchor="end" font-size="9.5" font-weight="700" fill="#94a3b8">${exactRadius ? 'TRUE TO SCALE · EXACT ANGLE' : 'EXACT ANGLE · RADIUS SCALED FOR FIT'}</text>
+  </svg>`;
+
+  renderSketchShell(sk, mm, 'CALCULATED BEND ANGLE', svg, singlePanel(v));
+}
+
+function drawMulti3D(){
+  const sk = $('#bSketch'), v = BEND, mm = bendMeta(), OD = v.odIn, CAP = 8 * OD;
+  const W = 640, H = 420;
+  const halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"';
+  let p = [0, 0, 0], d = [1, 0, 0];
+  const P = [{ p, sg: 'in' }], joints = [], tags = [];
+  const addLine = (L, sg) => { const n = 4; for(let i = 1; i <= n; i++) P.push({ p: v3.add(p, d, L * i / n), sg }); p = v3.add(p, d, L); };
+  addLine(v.legB ? Math.min(v.legB, CAP) : 2 * OD, 'in');
+  joints.push({ p, d });
+  v.feats.forEach(f => {
+    if(f.type === 'pup') addLine(Math.min(f.len, CAP), 'f' + f.n);
+    else if(f.type === 'quad' && f.deg > 0){
+      const t = f.deg * D2R, n = Math.max(10, Math.ceil(f.deg / 3)), p0 = p, d0 = d, c = f.c;
+      for(let i = 1; i <= n; i++){
+        const s = t * i / n;
+        P.push({ p: v3.add(v3.add(p0, d0, f.R * Math.sin(s)), c, -f.R * (1 - Math.cos(s))), sg: 'f' + f.n });
+      }
+      tags.push({ f, p: P[P.length - Math.ceil(n / 2)].p });
+      p = P[P.length - 1].p; d = f.d1;
+    }
+    joints.push({ p, d });
+  });
+  joints.pop(); joints.push({ p, d });
+  addLine(v.legA ? Math.min(v.legA, CAP) : 2 * OD, 'out');
+
+  const views = [
+    { name: 'TOP VIEW (looking down)', f: q => [q[0], q[1]], ox: 0 },
+    { name: 'SIDE VIEW (looking from right)', f: q => [q[0], q[2]], ox: 320 }
+  ];
+  let sc = 1e9;
+  views.forEach(V => {
+    const xs = P.map(q => V.f(q.p)[0]), ys = P.map(q => V.f(q.p)[1]);
+    V.b = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    sc = Math.min(sc, 250 / Math.max(V.b[1] - V.b[0], 1e-6), 290 / Math.max(V.b[3] - V.b[2], 1e-6));
+  });
+  sc = Math.min(sc, 44 / OD);
+
+  let inner = '';
+  views.forEach(V => {
+    const cx = V.ox + 160 - (V.b[0] + V.b[1]) / 2 * sc;
+    const cy = 215 + (V.b[2] + V.b[3]) / 2 * sc;
+    const T = q => { const a = V.f(q); return [cx + a[0] * sc, cy - a[1] * sc]; };
+    const pts = P.map(q => T(q.p));
+    const path = 'M' + pts.map(a => F1(a[0]) + ' ' + F1(a[1])).join(' L');
+    const w = Math.max(5, Math.min(OD * sc, 24));
+    inner += `<text x="${V.ox + 160}" y="24" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">${V.name}</text>
+      <path d="${path}" fill="none" stroke="#1e293b" stroke-width="${F1(w + 2.6)}" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${path}" fill="none" stroke="#94a3b8" stroke-width="${F1(w)}" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${path}" fill="none" stroke="#e2e8f0" stroke-width="${F1(w * 0.3)}" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 ${F1(-w * 0.18)})"/>
+      <path d="${path}" fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="6 3 2 3"/>`;
+    joints.forEach(j => {
+      const a = T(j.p), b = T(v3.add(j.p, j.d, OD));
+      let dx = b[0] - a[0], dy = b[1] - a[1];
+      const L = Math.hypot(dx, dy);
+      if(L < 1e-6){ inner += `<circle cx="${F1(a[0])}" cy="${F1(a[1])}" r="${F1(w / 2 + 2)}" fill="none" stroke="#f59e0b" stroke-width="2.6"/>`; return; }
+      dx /= L; dy /= L; const r = w / 2 + 4;
+      inner += `<line x1="${F1(a[0] - dy * r)}" y1="${F1(a[1] + dx * r)}" x2="${F1(a[0] + dy * r)}" y2="${F1(a[1] - dx * r)}" stroke="#1e293b" stroke-width="4.4" stroke-linecap="round"/>
+        <line x1="${F1(a[0] - dy * r)}" y1="${F1(a[1] + dx * r)}" x2="${F1(a[0] + dy * r)}" y2="${F1(a[1] - dx * r)}" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>`;
+    });
+    const s0 = T(P[0].p), s1 = T(P[P.length - 1].p);
+    inner += `<text x="${F1(s0[0])}" y="${F1(s0[1] - w / 2 - 7)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#475569" ${halo}>IN</text>
+      <text x="${F1(s1[0])}" y="${F1(s1[1] - w / 2 - 7)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#475569" ${halo}>OUT</text>`;
+    if(V.ox === 0){
+      tags.forEach((t, ix) => {
+        const a = T(t.p);
+        inner += `<text x="${F1(a[0])}" y="${F1(ix % 2 ? a[1] - w / 2 - 11 : a[1] + w / 2 + 16)}" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8" ${halo}>#${t.f.n} Δ ${F1(t.f.deg)}° · ${clockStr(t.f.phi)}</text>`;
+      });
+    }
+  });
+
+  const sb = $('#scaleBadge');
+  sb.hidden = false; sb.textContent = 'True 3-D Orthographic'; sb.className = 'badge good';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="True 3-D rolled bend views">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>${gridSVG(W, H)}
+    <line x1="320" y1="24" x2="320" y2="${H - 16}" stroke="#cbd5e1" stroke-width="1.2"/>
+    ${inner}
+  </svg>`;
+  const panel = `<div class="fv-row"><span>Pipe OD</span><b>${esc(fmtU(OD))}</b></div>` +
+    multiLines(v).slice(0, -1).map(l => `<div class="fv-row"><span style="color:#1e293b">${esc(l)}</span></div>`).join('') +
+    `<div class="fv-sep"></div>
+    <div class="fv-row"><span>Combined (3-D)</span><b style="color:#15803d">${F1(v.deg)}°</b></div>
+    <div class="fv-row"><span>Included angle</span><b style="color:#0f2942">${F1(v.takeoff)}°</b></div>
+    <div class="fv-row"><span>Outgoing</span><b>${esc(upDn(v.up3))}, ${esc(lfRt(v.left3))}</b></div>`;
+  renderSketchShell(sk, mm, `CALCULATED BEND ANGLE — ${v.feats.length} FEATURES (3-D)`, svg, panel);
+}
+
+function drawMultiSketch(){
+  if(BEND.is3d) return drawMulti3D();
+  const sk = $('#bSketch'), v = BEND, u = v.unit, mm = bendMeta(), OD = v.odIn, h = OD / 2, CAP = 8 * OD;
+  const W = 640, H = 420;
+  const sgn = FLIP_Y ? -1 : 1;
+  const halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"';
+
+  const segs = [{ k: 'line', L: v.legB ? Math.min(v.legB, CAP) : 1.6 * OD, name: 'before', long: v.legB > CAP }];
+  v.feats.forEach(f => {
+    if(f.type === 'pup') segs.push({ k: 'line', L: Math.min(f.len, CAP), name: 'f' + f.n, f, long: f.len > CAP });
+    else if(f.type === 'miter'){
+      if(f.len) segs.push({ k: 'line', L: Math.min(f.len, CAP) / 2, name: 'f' + f.n + 'a', f });
+      segs.push({ k: 'kink', a: f.deg * D2R, s: f.s * sgn, name: 'f' + f.n, f });
+      if(f.len) segs.push({ k: 'line', L: Math.min(f.len, CAP) / 2, name: 'f' + f.n + 'b', f });
+    } else segs.push({ k: 'arc', R: f.R, a: f.deg * D2R, s: f.s * sgn, name: 'f' + f.n, f });
+  });
+  segs.push({ k: 'line', L: v.legA ? Math.min(v.legA, CAP) : 1.6 * OD, name: 'after', long: v.legA > CAP });
+
+  let p = [0, 0], hd = 0;
+  const pts = [{ p: [0, 0], hd: 0, sg: 'before' }], marks = {};
+  for(const sg of segs){
+    marks[sg.name + '0'] = { p: [...p], hd };
+    if(sg.k === 'kink'){
+      hd += sg.s * sg.a;
+      pts.push({ p: [...p], hd, sg: sg.name });
+      marks[sg.name + '1'] = { p: [...p], hd };
+      continue;
+    }
+    const n = sg.k === 'line' ? 4 : Math.max(10, Math.ceil(sg.a / (2 * D2R)));
+    for(let i = 1; i <= n; i++){
+      if(sg.k === 'line'){
+        const dist = sg.L * i / n;
+        pts.push({ p: [p[0] + dist * Math.cos(hd), p[1] + dist * Math.sin(hd)], hd, sg: sg.name });
+      } else {
+        const c = [p[0] - sg.s * sg.R * Math.sin(hd), p[1] + sg.s * sg.R * Math.cos(hd)];
+        const b = hd + sg.s * sg.a * i / n;
+        pts.push({ p: [c[0] + sg.s * sg.R * Math.sin(b), c[1] - sg.s * sg.R * Math.cos(b)], hd: b, sg: sg.name });
+      }
+    }
+    const last = pts[pts.length - 1];
+    p = [...last.p]; hd = last.hd;
+    marks[sg.name + '1'] = { p: [...p], hd };
+  }
+
+  const off = (q, o) => [q.p[0] - o * Math.sin(q.hd), q.p[1] + o * Math.cos(q.hd)];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  pts.forEach(q => [-h * 1.75, h * 1.75].forEach(o => {
+    const w = off(q, o);
+    x0 = Math.min(x0, w[0]); x1 = Math.max(x1, w[0]);
+    y0 = Math.min(y0, w[1]); y1 = Math.max(y1, w[1]);
+  }));
+
+  const mx = 46, my = 52;
+  const sc = Math.min((W - 2 * mx) / Math.max(x1 - x0, 1e-4), (H - 2 * my) / Math.max(y1 - y0, 1e-4), 68 / OD);
+  const ox = (W - (x1 - x0) * sc) / 2 - x0 * sc;
+  const oy = (H + (y1 - y0) * sc) / 2 + y0 * sc;
+  const T = q => [ox + q[0] * sc, oy - q[1] * sc];
+  const Pstr = q => { const s = T(q); return F1(s[0]) + ' ' + F1(s[1]); };
+
+  const same = (a, b) => a && b && a.p[0] === b.p[0] && a.p[1] === b.p[1];
+  const pathAt = o => 'M' + pts.map((q, ix) => {
+    const nx = pts[ix + 1];
+    if(same(q, pts[ix - 1])) return null;
+    if(same(q, nx)){
+      const mid = { p: q.p, hd: (q.hd + nx.hd) / 2 }, c = Math.cos((nx.hd - q.hd) / 2);
+      return Pstr(off(mid, o / (Math.abs(c) > 0.2 ? c : 0.2)));
+    }
+    return Pstr(off(q, o));
+  }).filter(Boolean).join(' L');
+
+  let bands = '';
+  const NB = 24, bw = (OD / NB) * sc + 0.9;
+  for(let i = 0; i < NB; i++){
+    const o = -h + (i + 0.5) * (OD / NB), n = -o / h, nz = Math.sqrt(Math.max(0, 1 - n * n));
+    const dot = Math.max(0, -0.42 * n + 0.91 * nz), spec = Math.pow(dot, 24) * 0.52, amb = 0.34 + 0.66 * dot;
+    const ch = b => Math.round(Math.min(255, b * amb + 255 * spec));
+    bands += `<path d="${pathAt(o)}" fill="none" stroke="rgb(${ch(134)},${ch(149)},${ch(165)})" stroke-width="${F1(bw)}" stroke-linejoin="round"/>`;
+  }
+
+  const wW = Math.max(4.5, 0.085 * OD * sc);
+  const weldAt = m => {
+    const a = T(off(m, 1.1 * h)), b = T(off(m, -1.1 * h));
+    return `<line x1="${F1(a[0])}" y1="${F1(a[1])}" x2="${F1(b[0])}" y2="${F1(b[1])}" stroke="#1e293b" stroke-width="${F1(wW + 1.4)}" stroke-linecap="round"/>
+      <line x1="${F1(a[0])}" y1="${F1(a[1])}" x2="${F1(b[0])}" y2="${F1(b[1])}" stroke="#f59e0b" stroke-width="${F1(wW * 0.52)}" stroke-linecap="round"/>`;
+  };
+  const joints = [marks.before1];
+  v.feats.forEach(f => { const e = marks['f' + f.n + (f.type === 'miter' && f.len ? 'b' : '') + '1']; if(e) joints.push(e); });
+  const welds = joints.map(weldAt).join('');
+
+  const endFace = m => {
+    const c = T(m.p), rot = -m.hd * R2D, rx = Math.max(3, 0.14 * OD * sc), ry = h * sc;
+    return `<g transform="rotate(${F1(rot)} ${F1(c[0])} ${F1(c[1])})">
+      <ellipse cx="${F1(c[0])}" cy="${F1(c[1])}" rx="${F1(rx)}" ry="${F1(ry)}" fill="#94a3b8" stroke="#1e293b" stroke-width="1.3"/>
+      <ellipse cx="${F1(c[0])}" cy="${F1(c[1])}" rx="${F1(rx * 0.78)}" ry="${F1(ry * 0.85)}" fill="url(#boreM)"/></g>`;
+  };
+
+  // Combined PI
+  const A0 = marks.before0, B1 = marks.after1;
+  const dA = [Math.cos(A0.hd), Math.sin(A0.hd)], dB = [Math.cos(B1.hd), Math.sin(B1.hd)];
+  const den = dA[0] * dB[1] - dA[1] * dB[0];
+  let piSvg = '', PIs = null;
+  if(Math.abs(den) > 0.03){
+    const s = ((B1.p[0] - A0.p[0]) * dB[1] - (B1.p[1] - A0.p[1]) * dB[0]) / den;
+    const PI = [A0.p[0] + s * dA[0], A0.p[1] + s * dA[1]];
+    const Ps = T(PI), Bs = T(B1.p), As = T(A0.p), rA = 36, tot = Math.atan2(dB[1], dB[0]);
+    if(s > 0 && Ps[0] > -20 && Ps[0] < W + 20 && Ps[1] > -20 && Ps[1] < H + 20){
+      PIs = Ps;
+      const e = [Ps[0] + rA * Math.cos(-tot), Ps[1] + rA * Math.sin(-tot)];
+      piSvg = `<line x1="${F1(As[0])}" y1="${F1(As[1])}" x2="${F1(Math.min(W - 10, Ps[0] + rA + 34))}" y2="${F1(Ps[1])}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5 3" opacity=".82"/>
+        <line x1="${F1(Ps[0])}" y1="${F1(Ps[1])}" x2="${F1(Bs[0])}" y2="${F1(Bs[1])}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5 3" opacity=".82"/>
+        <path d="M${F1(Ps[0] + rA)} ${F1(Ps[1])} A${rA} ${rA} 0 0 ${tot > 0 ? 0 : 1} ${F1(e[0])} ${F1(e[1])}" fill="none" stroke="#15803d" stroke-width="2.6"/>
+        <path d="M${F1(e[0])} ${F1(e[1])} A${rA} ${rA} 0 0 ${tot > 0 ? 0 : 1} ${F1(Ps[0] - rA)} ${F1(Ps[1])}" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+        <circle cx="${F1(Ps[0])}" cy="${F1(Ps[1])}" r="3.6" fill="#dc2626" stroke="#fff" stroke-width="1.1"/>`;
+    }
+  }
+
+  const LB = [];
+  const lab = (q, txt, o) => LB.push(Object.assign({ x: q[0], y: q[1], txt, size: 12, weight: 700, fill: '#0f2942', anchor: 'middle', dir: -1 }, o));
+  const midOf = name => { const m = pts.filter(q => q.sg === name); return m[Math.floor(m.length / 2)] || marks[name + '0']; };
+  const outward = (q, s, dpx) => T(off(q, -s * (h + dpx / sc)));
+  v.feats.forEach(f => {
+    const t = FT[f.type].split(' (')[0].split(' /')[0];
+    if(f.type === 'pup') lab(outward(midOf('f' + f.n), -1, 18), '#' + f.n + ' ' + t + ' ' + F2(f.lenRaw) + ' ' + u, { size: 11.5 });
+    else lab(outward(midOf('f' + f.n), f.s * sgn, 22), '#' + f.n + ' ' + t + ' Δ ' + F1(f.deg) + '°', { fill: '#1d4ed8', weight: 800, dir: f.s * sgn > 0 ? 1 : -1 });
+  });
+  if(PIs){
+    lab([PIs[0] + 44, PIs[1] + 18], 'Combined Δ ' + F1(v.deg) + '°', { size: 14, weight: 800, fill: '#15803d', anchor: 'start', dir: 1 });
+    lab([PIs[0] - 40, PIs[1] - 36 * sgn], 'Incl. ' + F1(v.takeoff) + '°', { size: 12.5, weight: 800, fill: '#1d4ed8', anchor: 'end' });
+  } else {
+    lab([W - 12, H - 14], 'Combined Δ ' + F1(v.deg) + '°', { size: 13.5, weight: 800, fill: '#15803d', anchor: 'end' });
+  }
+  joints.forEach(m => lab(T(off(m, -(h + 20 / sc))), 'GW', { size: 10, weight: 800, fill: '#334155', dir: 1 }));
+
+  const clip = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  const wid = l => l.txt.length * l.size * 0.56;
+  const lbox = l => { const w = wid(l), x = l.anchor === 'middle' ? l.x - w / 2 : l.anchor === 'end' ? l.x - w : l.x; return [x, l.y - l.size, x + w, l.y + 3]; };
+  LB.forEach(l => { const w = wid(l); l.x = clip(l.x, l.anchor === 'start' ? 6 : l.anchor === 'end' ? w + 6 : w / 2 + 6, W - 6 - (l.anchor === 'start' ? w : l.anchor === 'middle' ? w / 2 : 0)); });
+  for(let i = 1; i < LB.length; i++){
+    for(let pass = 0; pass < 8; pass++){
+      let moved = false;
+      for(let j = 0; j < i; j++){
+        const a = lbox(LB[i]), b = lbox(LB[j]);
+        if(a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]){
+          LB[i].y += LB[i].dir < 0 ? -(a[3] - b[1] + 2) : (b[3] - a[1] + 2);
+          moved = true;
+        }
+      }
+      LB[i].y = clip(LB[i].y, LB[i].size + 4, H - 6);
+      if(!moved) break;
+    }
+  }
+  const labels = LB.map(l => `<text x="${F1(l.x)}" y="${F1(l.y)}" text-anchor="${l.anchor}" font-size="${l.size}" font-weight="${l.weight}" fill="${l.fill}" ${halo}>${esc(l.txt)}</text>`).join('');
+
+  const sb = $('#scaleBadge');
+  sb.hidden = false; sb.textContent = '1:1 True Scale · Multi-Feature'; sb.className = 'badge good';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Multi-feature bend sketch">
+    <defs><radialGradient id="boreM" cx="38%" cy="38%" r="72%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></radialGradient></defs>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>${gridSVG(W, H)}
+    <path d="${pathAt(0)}" fill="none" stroke="#0f172a" stroke-opacity=".08" stroke-width="${F1(OD * sc + 6)}" transform="translate(4 7)" stroke-linejoin="round"/>
+    ${bands}
+    <path d="${pathAt(h)}" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="${pathAt(-h)}" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round"/>
+    ${endFace(marks.before0)}${endFace(marks.after1)}
+    ${welds}
+    <path d="${pathAt(0)}" fill="none" stroke="#dc2626" stroke-width="1.25" stroke-dasharray="8 3 2 3" opacity=".95"/>
+    ${piSvg}
+    ${labels}
+  </svg>`;
+
+  const panel = `<div class="fv-row"><span>Pipe OD</span><b>${esc(fmtU(OD))}</b></div>` +
+    multiLines(v).slice(0, -1).map(l => `<div class="fv-row"><span style="color:#1e293b">${esc(l)}</span></div>`).join('') +
+    `<div class="fv-sep"></div>
+    <div class="fv-row"><span>Combined (net)</span><b style="color:#15803d">${F1(v.deg)}°</b></div>
+    <div class="fv-row"><span>Included angle</span><b style="color:#0f2942">${F1(v.takeoff)}°</b></div>` +
+    (Math.abs(v.total - v.deg) > 0.05 ? `<div class="fv-row"><span>Total bending</span><b>${F1(v.total)}°</b></div>` : '');
+
+  renderSketchShell(sk, mm, `CALCULATED BEND ANGLE — ${v.feats.length} FEATURES`, svg, panel);
+}
+
+function renderSketchShell(el, mm, title, svgHtml, panelHtml){
+  el.innerHTML = `<div class="sheet">
+    <div class="sheet-hdr">
+      <div>
+        <div class="sheet-title">${esc(title)}</div>
+        <div class="sheet-meta">${esc(mm.line)}</div>
+        <div class="sheet-method">${esc(BEND_METHOD)}</div>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <div class="svg-frame">${svgHtml}</div>
+      <div class="fv-panel">
+        <div class="fv-title">Field Values</div>
+        ${panelHtml}
+      </div>
+    </div>
+  </div>`;
+  if(!$('#fsModal').hidden) $('#fsContent').innerHTML = el.innerHTML;
+}
+
+/* ── Export: High-Res JPG (Mobile-Safe Canvas Renderer) ── */
+function bendJpeg(m){
+  return new Promise((resolve, reject) => {
+    const svgEl = $('#bSketch svg');
+    if(!svgEl){ reject(new Error('Enter measurements first')); return; }
+    const xml = new XMLSerializer().serializeToString(svgEl);
+    const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      try{
+        const v = BEND;
+        const rows = v.multi ? multiRows(v) : singleJRows(v);
+        const px = 832, pw = 340, py = 36;
+        const ph = rows.reduce((a, r) => a + (r[0] === 'd' ? 12 : (r[0] === 't' ? 28 : 22)), 26);
+        const S = 2, W = 1200, H = Math.max(660, py + ph + 36);
+        const c = document.createElement('canvas');
+        c.width = W * S; c.height = H * S;
+        const x = c.getContext('2d');
+        x.scale(S, S);
+        x.fillStyle = '#ffffff';
+        x.fillRect(0, 0, W, H);
+
+        x.fillStyle = '#0f2942'; x.font = '800 24px -apple-system,Arial,sans-serif';
+        x.fillText('CALCULATED BEND ANGLE', 32, 44);
+        x.fillStyle = '#475569'; x.font = '13px -apple-system,Arial,sans-serif';
+        x.fillText(m.line, 32, 66);
+        x.fillStyle = '#64748b'; x.font = '11.5px -apple-system,Arial,sans-serif';
+        x.fillText(BEND_METHOD, 32, 84);
+
+        // Preserve exact 640:420 (1:1 isotropic) aspect ratio -> 780 x 511.875
+        x.drawImage(img, 24, 98, 780, 511.875);
+
+        x.fillStyle = '#f8fafc'; x.strokeStyle = '#e2e8f0'; x.lineWidth = 1;
+        if(x.roundRect){ x.beginPath(); x.roundRect(px, py, pw, ph, 10); x.fill(); x.stroke(); }
+        else { x.fillRect(px, py, pw, ph); x.strokeRect(px, py, pw, ph); }
+
+        let ty = py + 22;
+        for(const r of rows){
+          if(r[0] === 'd'){
+            ty += 2; x.strokeStyle = '#e2e8f0';
+            x.beginPath(); x.moveTo(px + 14, ty); x.lineTo(px + pw - 14, ty); x.stroke();
+            ty += 10; continue;
+          }
+          if(r[0] === 't'){
+            x.fillStyle = '#64748b'; x.font = '800 11px -apple-system,Arial,sans-serif';
+            x.fillText(r[1], px + 16, ty); ty += 26; continue;
+          }
+          x.fillStyle = r[0] === 'g' ? '#15803d' : r[0] === 'o' ? '#b45309' : r[0] === 'b' ? '#0f2942' : '#334155';
+          x.font = (r[0] === 'g' || r[0] === 'b') ? '700 13px -apple-system,Arial,sans-serif' : '13px -apple-system,Arial,sans-serif';
+          x.fillText(r[1], px + 16, ty, pw - 32);
+          ty += 22;
+        }
+        URL.revokeObjectURL(url);
+        c.toBlob(b => b ? resolve(b) : reject(new Error('JPG encode failed')), 'image/jpeg', 0.93);
+      } catch(err){
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Drawing render failed')); };
+    img.src = url;
+  });
+}
+
+/* ── Native Mobile Share (iOS/Android Web Share API) + Desktop Save Fallback ── */
+async function shareOrSaveFile(blob, filename, mimeType, titleText){
+  // 1. Try native iOS / Android Share Sheet with File (best mobile UX!)
+  if(navigator.canShare && typeof File !== 'undefined'){
+    try{
+      const file = new File([blob], filename, { type: mimeType });
+      if(navigator.canShare({ files: [file] })){
+        await navigator.share({ files: [file], title: titleText || filename });
+        return 'shared';
+      }
+    }catch(e){
+      if(e && e.name === 'AbortError') return 'cancelled';
+    }
+  }
+  // 2. Desktop Chrome/Edge Save As picker
+  if(window.showSaveFilePicker){
+    try{
+      const ext = '.' + filename.split('.').pop();
+      const h = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{ description: titleText || 'File', accept: { [mimeType]: [ext] } }]
+      });
+      const w = await h.createWritable();
+      await w.write(blob);
+      await w.close();
+      return 'saved';
+    }catch(e){
+      if(e && e.name === 'AbortError') return 'cancelled';
+    }
+  }
+  // 3. Universal browser download fallback
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return 'downloaded';
+}
+
+/* ── Minimal Zero-Dependency ZIP Writer ── */
+function crc32(u8){
+  if(!crc32.T){
+    const T = new Int32Array(256);
+    for(let n = 0; n < 256; n++){
+      let c = n;
+      for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      T[n] = c;
+    }
+    crc32.T = T;
+  }
+  let r = -1;
+  for(let i = 0; i < u8.length; i++) r = (r >>> 8) ^ crc32.T[(r ^ u8[i]) & 255];
+  return (r ^ -1) >>> 0;
+}
+function zipFiles(entries){
+  const enc = new TextEncoder(), parts = [], cd = [];
+  let off = 0;
+  const d = new Date();
+  const dTime = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff;
+  const dDate = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff;
+  for(const e of entries){
+    const nm = enc.encode(e.name), crc = crc32(e.data), sz = e.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true);
+    lh.setUint16(10, dTime, true); lh.setUint16(12, dDate, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true);
+    lh.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(lh.buffer), nm, e.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(12, dTime, true); ch.setUint16(14, dDate, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true);
+    ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    cd.push({ h: new Uint8Array(ch.buffer), nm });
+    off += 30 + nm.length + sz;
+  }
+  let cdLen = 0;
+  for(const c of cd){ parts.push(c.h, c.nm); cdLen += 46 + c.nm.length; }
+  const eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, cd.length, true); eo.setUint16(10, cd.length, true);
+  eo.setUint32(12, cdLen, true); eo.setUint32(16, off, true);
+  parts.push(new Uint8Array(eo.buffer));
+  return new Blob(parts, { type: 'application/zip' });
+}
+
+function buildBendTxt(m, photoNames){
+  const v = BEND, L = [];
+  if(v.multi){
+    L.push('AGL FIELD TOOLKIT — CALCULATED BEND ANGLE (MULTIPLE FEATURES)');
+    L.push('Exported: ' + new Date().toLocaleString());
+    L.push('----------------------------------------------');
+    [['Date', m.date], ['Project #', m.proj], ['Dig #', m.dig], ['Run #', m.run], ['FID #', m.fid]].forEach(([a, b]) => L.push((a + ':').padEnd(20) + (b || '—')));
+    L.push('Features welded:    ' + v.feats.length);
+    L.push('Pipe OD:            ' + fmtU(v.odIn));
+    L.push('----------------------------------------------');
+    multiLines(v).forEach(x => L.push(x));
+    const DL = detailLines(v);
+    if(DL.length){ L.push('----------------------------------------------'); DL.forEach(x => L.push(x)); }
+    if(v.expMult) L.push('Nominal class:      ' + v.elbowClass);
+  } else {
+    L.push('AGL FIELD TOOLKIT — CALCULATED BEND ANGLE');
+    L.push('Exported: ' + new Date().toLocaleString());
+    L.push('----------------------------------------------');
+    [['Date', m.date], ['Project #', m.proj], ['Dig #', m.dig], ['Run #', m.run], ['FID #', m.fid]].forEach(([a, b]) => L.push((a + ':').padEnd(20) + (b || '—')));
+    L.push('----------------------------------------------');
+    L.push(BEND_METHOD);
+    L.push('----------------------------------------------');
+    singleTxtLines(v).forEach(x => L.push(x));
+    detailLines(v).forEach(x => L.push(x));
+  }
+  if(photoNames && photoNames.length){
+    L.push('----------------------------------------------');
+    L.push('FIELD PHOTOS (' + photoNames.length + ')');
+    photoNames.forEach(p => L.push('  ' + p.name + (p.caption ? '  —  ' + p.caption : '')));
+  }
+  L.push('----------------------------------------------');
+  L.push('Delta = (Outer - Inner) / OD [rad] · Included = 180° - Delta · R = (Outer + Inner) / (2*Delta) · Take-off = R * tan(Delta/2)');
+  return L.join('\r\n');
+}
+
+/* ── Field Photos (Camera + Library) ── */
+let BPHOTOS = [], bpSeq = 1;
+function addFieldPhotos(files){
+  [...files].forEach(f => BPHOTOS.push({ id: bpSeq++, file: f, url: URL.createObjectURL(f), caption: '' }));
+  renderBPhotos();
+}
+$('#bPhotos').addEventListener('change', e => { addFieldPhotos(e.target.files); e.target.value = ''; });
+$('#bPhotoCam').addEventListener('change', e => { addFieldPhotos(e.target.files); e.target.value = ''; });
+
+function renderBPhotos(){
+  const w = $('#bPhotoList'), c = $('#bPhotoCount');
+  c.textContent = BPHOTOS.length ? BPHOTOS.length + ' photo(s) attached' : '';
+  w.innerHTML = '';
+  BPHOTOS.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'photo-item';
+    d.innerHTML = `<img src="${p.url}" alt="Field photo"/>
+      <input type="text" data-cap placeholder="Caption (e.g. belly tape)" value="${esc(p.caption)}"/>
+      <button type="button" class="btn sm danger" data-del>✕ Remove</button>`;
+    d.querySelector('[data-cap]').addEventListener('input', ev => { p.caption = ev.target.value; });
+    d.querySelector('[data-del]').addEventListener('click', () => {
+      URL.revokeObjectURL(p.url);
+      BPHOTOS = BPHOTOS.filter(x => x !== p);
+      renderBPhotos();
+    });
+    w.appendChild(d);
+  });
+}
+
+async function addStampPhotos(entries, names){
+  const v = BEND;
+  const list = v.multi
+    ? v.feats.map(f => ({ d: detFor(v, f), tag: 'F' + f.n + (detFor(v, f).fid ? '_FID' + detFor(v, f).fid : ''), lab: 'Feature #' + f.n }))
+    : [{ d: SDET, tag: (v.fid ? 'FID' + v.fid : 'elbow'), lab: 'Elbow' }];
+  for(const it of list){
+    let k = 1;
+    for(const p of it.d.photos){
+      const ext = (p.file.name.match(/\.[A-Za-z0-9]+$/) || ['.jpg'])[0].toLowerCase();
+      const name = ('photos/' + it.tag + '_stamp-' + String(k++).padStart(2, '0') + ext).replace(/[^\w.\-\/]+/g, '-');
+      entries.push({ name, data: new Uint8Array(await p.file.arrayBuffer()) });
+      names.push({ name, caption: it.lab + ' MAOP stamp' + (p.caption.trim() ? ' — ' + p.caption.trim() : '') });
+    }
+  }
+}
+
+function exportBaseName(m){
+  return (['bend', m.proj && 'P' + m.proj, m.dig && 'DIG' + m.dig, m.run && 'R' + m.run, m.fid && 'FID' + m.fid, m.date]
+    .filter(Boolean).join('_')).replace(/[^\w.\-]+/g, '-') || 'bend-analysis';
+}
+
+/* ── Draft Auto-Save (Protects field data if iOS/Android suspends tab) ── */
+const DRAFT_KEY = 'agl_bend_draft_v3';
+function saveDraft(){
+  try{
+    const data = {
+      unit: UNIT, bUnit, mode: BMODE, meth: BMETH,
+      proj: $('#bProj').value, dig: $('#bDig').value, date: $('#bDate').value,
+      run: $('#bRun').value, fid: $('#bFid').value, od: $('#bOD').value,
+      outer: $('#bOuter').value, inner: $('#bInner').value,
+      q12: $('#q12').value, q3: $('#q3').value, q6: $('#q6').value, q9: $('#q9').value,
+      legB: $('#bLegB').value, legA: $('#bLegA').value,
+      cls: $('#bClass').value, clsCustom: $('#bClassCustom').value,
+      sdet: { mod: SDET.mod, awt: SDET.awt, stamp: SDET.stamp },
+      feats: FEATS.map(f => ({
+        type: f.type, o: f.o, i: f.i, len: f.len, ang: f.ang, dir: f.dir,
+        q12: f.q12, q3: f.q3, q6: f.q6, q9: f.q9,
+        det: { fid: (f.det||{}).fid||'', mod: (f.det||{}).mod||'', awt: (f.det||{}).awt||'', stamp: (f.det||{}).stamp||'' }
+      }))
+    };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+  }catch(e){}
+}
+function loadDraft(){
+  try{
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if(!raw) return false;
+    const d = JSON.parse(raw);
+    if(d.unit && U_DEF[d.unit]) UNIT = d.unit;
+    if(d.bUnit === 'ft' || d.bUnit === 'in') bUnit = d.bUnit;
+    if(d.proj) $('#bProj').value = d.proj;
+    if(d.dig) $('#bDig').value = d.dig;
+    if(d.date) $('#bDate').value = d.date;
+    if(d.run) $('#bRun').value = d.run;
+    if(d.fid) $('#bFid').value = d.fid;
+    if(d.od) $('#bOD').value = d.od;
+    if(d.outer) $('#bOuter').value = d.outer;
+    if(d.inner) $('#bInner').value = d.inner;
+    if(d.q12) $('#q12').value = d.q12;
+    if(d.q3) $('#q3').value = d.q3;
+    if(d.q6) $('#q6').value = d.q6;
+    if(d.q9) $('#q9').value = d.q9;
+    if(d.legB) $('#bLegB').value = d.legB;
+    if(d.legA) $('#bLegA').value = d.legA;
+    if(d.cls) $('#bClass').value = d.cls;
+    if(d.clsCustom) $('#bClassCustom').value = d.clsCustom;
+    $('#bClassCustomWrap').hidden = $('#bClass').value !== 'custom';
+    if(d.sdet){ SDET.mod = d.sdet.mod || ''; SDET.awt = d.sdet.awt || ''; SDET.stamp = d.sdet.stamp || ''; }
+    if(Array.isArray(d.feats) && d.feats.length >= 2){
+      FEATS = d.feats.map(f => Object.assign(newFeat(0), f, { det: Object.assign(newDet(), f.det || {}) }));
+      $('#bNFeat').value = FEATS.length;
+    }
+    if(d.meth === 'quad') setMeth('quad', true);
+    if(d.mode === 'multi') setMode('multi', true);
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ── UI Mode & Method Switchers ── */
+function showRows(){
+  $('#bArcRow').hidden = BMODE === 'multi' || BMETH === 'quad';
+  $('#bQuadRow').hidden = BMODE === 'multi' || BMETH !== 'quad';
+  $('#bMethRow').hidden = BMODE === 'multi';
+  $('#bSDet').hidden = BMODE === 'multi';
+}
+function setMeth(m, silent){
+  BMETH = m;
+  $$('#bMeth .seg').forEach(s => s.classList.toggle('active', s.dataset.m === m));
+  showRows();
+  if(!silent){ computeBend(); saveDraft(); }
+}
+function setMode(m, silent){
+  BMODE = m;
+  $$('#bMode .seg').forEach(s => s.classList.toggle('active', s.dataset.m === m));
+  $('#bMulti').hidden = m !== 'multi';
+  $('#bAngleLab').textContent = m === 'multi' ? 'Combined Bend (Δ)' : 'Bend Angle (Δ)';
+  showRows();
+  if(m === 'multi' && !FEATS.length) setFeatCount(2);
+  else if(m === 'multi') renderFeats();
+  if(!silent){ computeBend(); saveDraft(); }
+}
+
+/* ── Event Wiring ── */
+$$('#uUnit button').forEach(btn => btn.addEventListener('click', () => {
+  const next = btn.dataset.u;
+  if(next === UNIT) return;
+  const prev = UNIT;
+  UNIT = next;
+  applyUnit(prev);
+  saveDraft();
+  toast(uDef().name);
+}));
+$$('#bUnit .seg').forEach(seg => seg.addEventListener('click', () => {
+  bUnit = seg.dataset.u;
+  $$('#bUnit .seg').forEach(s => s.classList.toggle('active', s.dataset.u === bUnit));
+  $$('.arcU').forEach(e => { e.textContent = arcUnitLab(); });
+  computeBend();
+  saveDraft();
+}));
+$$('#bMode .seg').forEach(s => s.addEventListener('click', () => setMode(s.dataset.m)));
+$$('#bMeth .seg').forEach(s => s.addEventListener('click', () => setMeth(s.dataset.m)));
+
+$('#bClass').addEventListener('change', () => {
+  $('#bClassCustomWrap').hidden = $('#bClass').value !== 'custom';
+  computeBend(); saveDraft();
+});
+$('#bOdPreset').addEventListener('change', e => {
+  if(!e.target.value) return;
+  $('#bOD').value = toU(parseFloat(e.target.value)).toFixed(U_DEF[UNIT].dp).replace(/\.?0+$/, '');
+  e.target.value = '';
+  computeBend(); saveDraft();
+});
+['bProj','bDig','bDate','bRun','bFid','bOD','bOuter','bInner','q12','q3','q6','q9','bLegB','bLegA','bClassCustom'].forEach(id => {
+  const el = $('#' + id);
+  if(el) el.addEventListener('input', () => { computeBend(); saveDraft(); });
+});
+
+$('#bNFeat').addEventListener('change', e => setFeatCount(num(e.target.value)));
+$('#bNMinus').addEventListener('click', () => setFeatCount(FEATS.length - 1));
+$('#bNPlus').addEventListener('click', () => setFeatCount(FEATS.length + 1));
+
+$('#gridToggleBtn').addEventListener('click', () => {
+  SHOW_GRID = !SHOW_GRID;
+  $('#gridToggleBtn').textContent = 'Grid: ' + (SHOW_GRID ? 'On' : 'Off');
+  drawBendSketch();
+});
+$('#flipBtn').addEventListener('click', () => {
+  FLIP_Y = !FLIP_Y;
+  drawBendSketch();
+});
+$('#fsBtn').addEventListener('click', () => {
+  if(!BEND){ toast('Enter measurements first'); return; }
+  $('#fsContent').innerHTML = $('#bSketch').innerHTML;
+  $('#fsModal').hidden = false;
+});
+$('#fsCloseBtn').addEventListener('click', () => { $('#fsModal').hidden = true; });
+$('#fsModal').addEventListener('click', e => { if(e.target === $('#fsModal')) $('#fsModal').hidden = true; });
+
+// Quick Test Presets (so user can verify true-to-form 90°, 45°, 180° immediately!)
+$$('[data-sample]').forEach(btn => btn.addEventListener('click', () => {
+  const s = btn.dataset.sample;
+  if(UNIT !== 'in'){ UNIT = 'in'; applyUnit(null); }
+  bUnit = 'in';
+  $$('#bUnit .seg').forEach(x => x.classList.toggle('active', x.dataset.u === 'in'));
+  $$('.arcU').forEach(e => { e.textContent = 'in'; });
+  setMode('one', true);
+  setMeth('pair', true);
+  if(s === '90'){
+    $('#bOD').value = '18.06'; $('#bOuter').value = '56.40'; $('#bInner').value = '27.75'; $('#bClass').value = '1.5';
+  } else if(s === '45'){
+    $('#bOD').value = '24'; $('#bOuter').value = '37.70'; $('#bInner').value = '18.85'; $('#bClass').value = '1.5';
+  } else if(s === '180'){
+    $('#bOD').value = '12.75'; $('#bOuter').value = '80.11'; $('#bInner').value = '40.06'; $('#bClass').value = '1.5';
+  }
+  $('#bClassCustomWrap').hidden = true;
+  computeBend();
+  saveDraft();
+  toast('Loaded ' + s + '° example');
+}));
+
+$('#clearBtn').addEventListener('click', () => {
+  ['bOD','bOuter','bInner','q12','q3','q6','q9','bLegB','bLegA','bClassCustom'].forEach(id => { $('#' + id).value = ''; });
+  SDET.photos.forEach(p => URL.revokeObjectURL(p.url));
+  SDET = newDet();
+  renderSDet();
+  FEATS.forEach(f => (f.det && f.det.photos || []).forEach(p => URL.revokeObjectURL(p.url)));
+  FEATS = [];
+  if(BMODE === 'multi') setFeatCount(2);
+  $('#bImgWrap').hidden = true;
+  computeBend();
+  saveDraft();
+  toast('Measurements cleared');
+});
+
+/* ── Copy, Share JPG, Export ZIP ── */
+$('#bCopy').addEventListener('click', () => {
+  if(!BEND){ toast('Enter measurements first'); return; }
+  if(BEND.multi){
+    copyText(`FID ${BEND.fid || '-'} (${BEND.feats.length} features): ` + multiLines(BEND).join('; ') + `. OD ${fmtU(BEND.odIn)}.` + (detailLines(BEND).length ? ' ' + detailLines(BEND).join('; ') + '.' : ''));
+    return;
+  }
+  const u = BEND.unit;
+  let s = `FID ${BEND.fid || '-'} (Elbow): bend angle ${F1(BEND.deg)}°, included angle ${F1(BEND.takeoff)}°, CL radius ${BEND.radStr}` +
+    (BEND.odMult ? ` (${F2(BEND.odMult)}D)` : '') +
+    `. Outer arc ${F2(BEND.outerRaw)} ${u}, Inner arc ${F2(BEND.innerRaw)} ${u}, OD ${fmtU(BEND.odIn)}.`;
+  if(BEND.expRadStr) s += ` Nominal ${BEND.elbowClass}: expected ${BEND.expRadStr}, deviation ${fmtUs(BEND.devIn)}.`;
+  if(BEND.takeoffDist != null) s += ` Take-off ${lenStr(BEND.takeoffDist)}.`;
+  if(BEND.quad) s += ` 4-arc (12/3/6/9 = ${BEND.quad.raw.map(F2).join('/')} ${u}); crown at ${clockStr(BEND.quad.phi)}.`;
+  if(BEND.legB || BEND.legA) s += ' ' + legLines(BEND).join('; ') + '.';
+  if(detailLines(BEND).length) s += ' ' + detailLines(BEND).join('; ') + '.';
+  copyText(s);
+});
+
+async function handleShareJpg(){
+  if(!BEND){ toast('Enter measurements first'); return; }
+  try{
+    const m = bendMeta();
+    const blob = await bendJpeg(m);
+    // Also show inline preview for easy iOS long-press backup
+    const reader = new FileReader();
+    reader.onload = () => { $('#bImgOut').src = reader.result; $('#bImgWrap').hidden = false; };
+    reader.readAsDataURL(blob);
+    const res = await shareOrSaveFile(blob, exportBaseName(m) + '.jpg', 'image/jpeg', 'Bend Angle Drawing');
+    if(res === 'shared') toast('Shared drawing JPG');
+    else if(res !== 'cancelled') toast('Saved drawing JPG');
+  }catch(e){
+    toast('Image failed — ' + (e.message || e));
+  }
+}
+$('#bImg').addEventListener('click', handleShareJpg);
+$('#fsShareBtn').addEventListener('click', handleShareJpg);
+$('#bImgClose').addEventListener('click', () => { $('#bImgWrap').hidden = true; });
+
+$('#bExport').addEventListener('click', async () => {
+  if(!BEND){ toast('Enter measurements first'); return; }
+  const m = bendMeta();
+  const base = exportBaseName(m);
+  try{
+    const photoEntries = [], photoNames = [];
+    for(let i = 0; i < BPHOTOS.length; i++){
+      const p = BPHOTOS[i];
+      const ext = (p.file.name.match(/\.[A-Za-z0-9]+$/) || ['.jpg'])[0].toLowerCase();
+      const slug = p.caption ? ('_' + p.caption.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').slice(0, 40)) : '';
+      const name = 'photos/photo-' + String(i + 1).padStart(2, '0') + slug + ext;
+      photoEntries.push({ name, data: new Uint8Array(await p.file.arrayBuffer()) });
+      photoNames.push({ name, caption: p.caption.trim() });
+    }
+    await addStampPhotos(photoEntries, photoNames);
+    const jb = await bendJpeg(m);
+    const entries = [
+      { name: base + '.txt', data: new TextEncoder().encode(buildBendTxt(m, photoNames)) },
+      { name: base + '.jpg', data: new Uint8Array(await jb.arrayBuffer()) },
+      ...photoEntries
+    ];
+    const zipBlob = zipFiles(entries);
+    const res = await shareOrSaveFile(zipBlob, base + '.zip', 'application/zip', 'Bend Angle Export ZIP');
+    if(res === 'shared') toast('Shared ZIP (' + entries.length + ' files)');
+    else if(res !== 'cancelled') toast('Exported ' + entries.length + ' file(s) in ZIP');
+  }catch(e){
+    toast('Export failed — ' + (e.message || e));
+  }
+});
+
+/* ── Southern Dashboard Launch Compatibility ── */
+function sdLaunch(){
+  let q;
+  try{ q = new URLSearchParams(location.hash.slice(1)); }catch(e){ return; }
+  const dig = (q.get('dig') || '').trim();
+  const was = $('#bDig').value.trim();
+  if(!dig) return;
+  if(BEND && was && was !== dig){ toast('Still on ' + was + ' — export before switching'); return; }
+  $('#bDig').value = dig;
+  if(q.get('project')) $('#bProj').value = q.get('project').trim();
+  if(/^\d{4}-\d\d-\d\d$/.test(q.get('date') || '')) $('#bDate').value = q.get('date');
+  const box = $('#bOD');
+  if(box.value.trim() && box.value !== sdLaunch.od) return;
+  const od = parseFloat(q.get('od')), nps = parseFloat(q.get('nps'));
+  const o = [...$('#bOdPreset').options].find(x => x.value && parseFloat(x.textContent) === nps);
+  box.value = '';
+  if(od > 0) box.value = toU(od).toFixed(U_DEF[UNIT].dp).replace(/\.?0+$/, '');
+  else if(o){ $('#bOdPreset').value = o.value; $('#bOdPreset').dispatchEvent(new Event('change')); }
+  sdLaunch.od = box.value;
+  computeBend();
+}
+window.addEventListener('message', e => {
+  const m = e.data;
+  if(!m || (e.source !== window.parent && e.source !== window.opener)) return;
+  if(m.type === 'agl-tools:go' && /^#/.test(String(m.hash))){
+    if(location.hash === m.hash) sdLaunch(); else location.hash = m.hash;
+    return;
+  }
+  if(m.type !== 'agl-tools:read') return;
+  const P = a => a.map(r => [r[0], r[1]]);
+  const L = a => a.map(l => { const i = l.indexOf(': '); return [l.slice(0, i), l.slice(i + 2)]; });
+  const D = BEND && !BEND.multi ? singleData(BEND) : null;
+  e.source.postMessage({
+    type: 'agl-tools:data', reqId: m.reqId, tool: 'bend', meta: bendMeta(), has: !!BEND,
+    rows: !BEND ? [] : D ? P(D.inp).concat(P(D.res), P(D.roll), P(D.nom), P(detPairs(SDET, null))) : L(multiLines(BEND)).concat(L(detailLines(BEND)))
+  }, '*');
+});
+try{ (window.parent !== window ? window.parent : window.opener).postMessage({ type: 'agl-tools:ready' }, '*'); }catch(e){}
+
+/* ── Boot ── */
+(function boot(){
+  try{ const sv = localStorage.getItem('agl_unit'); if(sv && U_DEF[sv]) UNIT = sv; }catch(e){}
+  loadDraft();
+  const d = $('#bDate');
+  if(d && !d.value){
+    const t = new Date();
+    d.value = new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  }
+  renderSDet();
+  applyUnit(null);
+  sdLaunch();
+  window.addEventListener('hashchange', sdLaunch);
+})();
+
+})();
+</script>
+</body>
+</html>
