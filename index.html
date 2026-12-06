@@ -1922,15 +1922,10 @@ function drawBendSketch(){
   } else {
     // Large bends (>140° up to 180° return U-bend): show central angle Δ around center of curvature O
     const rC = Math.max(18, Math.min(34, (Rc - h) * sc * 0.55));
-    const p1 = T(Pm(0, 0)), p2 = T(Pm(0, th));
-    const g1 = T([0, 0]), g2 = T(Pm(Rc, th));
     const aStart = [Os[0], Os[1] + sgn * rC];
     const aMid = [Os[0] + rC * Math.sin(th / 2), Os[1] + sgn * rC * Math.cos(th / 2)];
     const aEnd = [Os[0] + rC * Math.sin(th), Os[1] + sgn * rC * Math.cos(th)];
-    piSvg = `
-      <line x1="${F1(Os[0])}" y1="${F1(Os[1])}" x2="${F1(g1[0])}" y2="${F1(g1[1])}" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3" opacity=".8"/>
-      <line x1="${F1(Os[0])}" y1="${F1(Os[1])}" x2="${F1(g2[0])}" y2="${F1(g2[1])}" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3" opacity=".8"/>
-      <path d="M${F1(aStart[0])} ${F1(aStart[1])} A${F1(rC)} ${F1(rC)} 0 0 ${sweepPipe} ${F1(aMid[0])} ${F1(aMid[1])} A${F1(rC)} ${F1(rC)} 0 0 ${sweepPipe} ${F1(aEnd[0])} ${F1(aEnd[1])}" fill="none" stroke="#15803d" stroke-width="2.6"/>`;
+    piSvg = `<path d="M${F1(aStart[0])} ${F1(aStart[1])} A${F1(rC)} ${F1(rC)} 0 0 ${sweepPipe} ${F1(aMid[0])} ${F1(aMid[1])} A${F1(rC)} ${F1(rC)} 0 0 ${sweepPipe} ${F1(aEnd[0])} ${F1(aEnd[1])}" fill="none" stroke="#15803d" stroke-width="2.6"/>`;
   }
 
   // ── Collision-Free Smart Label Placement ──
@@ -1970,6 +1965,7 @@ function drawBendSketch(){
   const taken = [];
   if(v.quad) taken.push([8, 8, 128, 136]); // reserve clock-face inset
   if(PI) taken.push([PI[0] - 5, PI[1] - 5, PI[0] + 5, PI[1] + 5]);
+  if(showO) taken.push([Os[0] - 8, Os[1] - 8, Os[0] + 8, Os[1] + 8]);
 
   // Reserve GW tags
   const gwPos = b => T(Pm(Rc + h + 28 / sc, b));
@@ -2000,7 +1996,7 @@ function drawBendSketch(){
   const txtT = `Incl. ${F1(v.takeoff)}°`;
   const txtO = `Outer ${F2(v.outerRaw)} ${u}`;
   const txtI = `Inner ${F2(v.innerRaw)} ${u}`;
-  const txtR = `R = ${lenStrCompact(v.R)} (${F2(v.odMult)}D)`;
+  const txtR = `CL R = ${lenStrCompact(v.R)} (${F2(v.odMult)}D)`;
 
   const leader = (lab, anc, col, anchor = 'middle') => {
     const ly = lab[1] - 4;
@@ -2037,12 +2033,43 @@ function drawBendSketch(){
   const pOut = place(ancOut, [radOut, [0.4, sgn], [1, sgn*0.6], [0, sgn], [-0.4, sgn], ...around], [14, 24, 38, 56, 78, 104], txtO, 'middle', rA + 12, 12);
   const pIn  = place(ancIn,  [[-radOut[0], -radOut[1]], [0, -sgn], [-1, -sgn*0.4], [-1, 0], ...around], [14, 26, 42, 62, 86, 114], txtI, 'middle', rA + 12, 12);
 
+  // Centerline Radius (CL R) Extrapolation:
+  // - When center of curvature O is on-canvas: radial extrapolation lines from both GW tangent points converging at O,
+  //   CAD crosshair at O, bold arrowed radius vector O -> centerline midpoint, and prominent CL R label.
+  // - When O is off-canvas (sweeping field bend >5.8D): foreshortened CAD radius arrow pointing inward toward O.
   let oSvg = '';
+  const g1 = T([0, 0]), g2 = T(Pm(Rc, th));
   if(showO){
-    const pO = place([Os[0], Os[1]], [[-1, -sgn*0.5], [-1, sgn*0.5], [-1, -sgn*0.15], [0, -sgn], [0, sgn], ...around], [14, 26, 42, 60, 82, 106], txtR, 'end', 0, 11.5);
-    oSvg = `<line x1="${F1(Os[0])}" y1="${F1(Os[1])}" x2="${F1(cMid[0])}" y2="${F1(cMid[1])}" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4 3"/>
-      <circle cx="${F1(Os[0])}" cy="${F1(Os[1])}" r="3" fill="#475569"/>
-      <text x="${F1(pO[0])}" y="${F1(pO[1])}" text-anchor="end" font-size="11.5" font-weight="700" fill="#475569" ${halo}>${esc(txtR)}</text>`;
+    const pO = place([Os[0], Os[1]], [[-1, -sgn*0.5], [-1, sgn*0.5], [-1, -sgn*0.15], [0, -sgn], [0, sgn], ...around], [14, 28, 44, 62, 84, 108], txtR, 'end', 0, 12.5);
+    oSvg = `
+      <!-- Radial extrapolation from both girth weld tangent centers to Center of Curvature O -->
+      <line x1="${F1(g1[0])}" y1="${F1(g1[1])}" x2="${F1(Os[0])}" y2="${F1(Os[1])}" stroke="#c2410c" stroke-width="1.05" stroke-dasharray="4 3" opacity=".62"/>
+      <line x1="${F1(g2[0])}" y1="${F1(g2[1])}" x2="${F1(Os[0])}" y2="${F1(Os[1])}" stroke="#c2410c" stroke-width="1.05" stroke-dasharray="4 3" opacity=".62"/>
+      <!-- Bold Centerline Radius (R) vector from O to centerline arc -->
+      <line x1="${F1(Os[0])}" y1="${F1(Os[1])}" x2="${F1(cMid[0])}" y2="${F1(cMid[1])}" stroke="#c2410c" stroke-width="1.8" marker-end="url(#arwR)"/>
+      <!-- Center of curvature O crosshair -->
+      <line x1="${F1(Os[0] - 6)}" y1="${F1(Os[1])}" x2="${F1(Os[0] + 6)}" y2="${F1(Os[1])}" stroke="#c2410c" stroke-width="1.2"/>
+      <line x1="${F1(Os[0])}" y1="${F1(Os[1] - 6)}" x2="${F1(Os[0])}" y2="${F1(Os[1] + 6)}" stroke="#c2410c" stroke-width="1.2"/>
+      <circle cx="${F1(Os[0])}" cy="${F1(Os[1])}" r="3.2" fill="#c2410c" stroke="#ffffff" stroke-width="1.2"/>
+      ${leader(pO, Os, '#c2410c', 'end')}
+      <text x="${F1(pO[0])}" y="${F1(pO[1])}" text-anchor="end" font-size="12.5" font-weight="800" fill="#c2410c" ${halo}>${esc(txtR)}</text>`;
+  } else {
+    // Foreshortened CAD radius arrow for large-radius sweeps (>5.8D) where O lies off-canvas
+    const uIn = [-radOut[0], -radOut[1]];
+    const rLen = 58;
+    const rTail = [
+      Math.max(24, Math.min(W - 24, cMid[0] + uIn[0] * rLen)),
+      Math.max(24, Math.min(H - 24, cMid[1] + uIn[1] * rLen))
+    ];
+    const brkP = [rTail[0] - uIn[0] * 10, rTail[1] - uIn[1] * 10];
+    const perp = [-uIn[1], uIn[0]];
+    const pO = place(rTail, [uIn, [0, -sgn], [-1, -sgn*0.5], [1, -sgn*0.5], ...around], [14, 26, 40, 58, 80], txtR, 'middle', 0, 12.5);
+    oSvg = `
+      <line x1="${F1(rTail[0])}" y1="${F1(rTail[1])}" x2="${F1(cMid[0])}" y2="${F1(cMid[1])}" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="6 3" marker-end="url(#arwR)"/>
+      <line x1="${F1(brkP[0] - perp[0]*5 - uIn[0]*2)}" y1="${F1(brkP[1] - perp[1]*5 - uIn[1]*2)}" x2="${F1(brkP[0] + perp[0]*5 - uIn[0]*2)}" y2="${F1(brkP[1] + perp[1]*5 - uIn[1]*2)}" stroke="#c2410c" stroke-width="1.4"/>
+      <line x1="${F1(brkP[0] - perp[0]*5 + uIn[0]*2)}" y1="${F1(brkP[1] - perp[1]*5 + uIn[1]*2)}" x2="${F1(brkP[0] + perp[0]*5 + uIn[0]*2)}" y2="${F1(brkP[1] + perp[1]*5 + uIn[1]*2)}" stroke="#c2410c" stroke-width="1.4"/>
+      ${leader(pO, rTail, '#c2410c', 'middle')}
+      <text x="${F1(pO[0])}" y="${F1(pO[1])}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#c2410c" ${halo}>${esc(txtR)}</text>`;
   }
 
   const gwTag = b => {
@@ -2064,6 +2091,7 @@ function drawBendSketch(){
     <defs>
       <marker id="arw" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#0f2942"/></marker>
       <marker id="arwB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#1d4ed8"/></marker>
+      <marker id="arwR" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#c2410c"/></marker>
       <radialGradient id="boreGrad" cx="38%" cy="38%" r="72%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></radialGradient>
     </defs>
     <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
@@ -2086,6 +2114,7 @@ function drawBendSketch(){
     <path d="${pathAt(0)}" fill="none" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="8 3 2 3" opacity=".95"/>
     <!-- PI tangents & exact angle arcs -->
     ${piSvg}
+    <!-- Centerline Radius extrapolation -->
     ${oSvg}
     <!-- Labels -->
     ${angleLabels}
@@ -2222,6 +2251,7 @@ function drawMultiSketch(){
         pts.push({ p: [p[0] + dist * Math.cos(hd), p[1] + dist * Math.sin(hd)], hd, sg: sg.name });
       } else {
         const c = [p[0] - sg.s * sg.R * Math.sin(hd), p[1] + sg.s * sg.R * Math.cos(hd)];
+        if(i === 1) sg.center = c;
         const b = hd + sg.s * sg.a * i / n;
         pts.push({ p: [c[0] + sg.s * sg.R * Math.sin(b), c[1] - sg.s * sg.R * Math.cos(b)], hd: b, sg: sg.name });
       }
@@ -2307,9 +2337,25 @@ function drawMultiSketch(){
   const lab = (q, txt, o) => LB.push(Object.assign({ x: q[0], y: q[1], txt, size: 12, weight: 700, fill: '#0f2942', anchor: 'middle', dir: -1 }, o));
   const midOf = name => { const m = pts.filter(q => q.sg === name); return m[Math.floor(m.length / 2)] || marks[name + '0']; };
   const outward = (q, s, dpx) => T(off(q, -s * (h + dpx / sc)));
+
+  // Centerline Radius extrapolation for each curved feature whose center of curvature fits in frame
+  let radSvg = '';
+  segs.forEach(sg => {
+    if(sg.k !== 'arc' || !sg.center) return;
+    const cs = T(sg.center), mPt = T(midOf(sg.name).p);
+    const s0 = T(marks[sg.name + '0'].p), s1 = T(marks[sg.name + '1'].p);
+    if(cs[0] > 14 && cs[0] < W - 14 && cs[1] > 14 && cs[1] < H - 14){
+      radSvg += `<line x1="${F1(s0[0])}" y1="${F1(s0[1])}" x2="${F1(cs[0])}" y2="${F1(cs[1])}" stroke="#c2410c" stroke-width="0.95" stroke-dasharray="4 3" opacity=".55"/>
+        <line x1="${F1(s1[0])}" y1="${F1(s1[1])}" x2="${F1(cs[0])}" y2="${F1(cs[1])}" stroke="#c2410c" stroke-width="0.95" stroke-dasharray="4 3" opacity=".55"/>
+        <line x1="${F1(cs[0])}" y1="${F1(cs[1])}" x2="${F1(mPt[0])}" y2="${F1(mPt[1])}" stroke="#c2410c" stroke-width="1.5" marker-end="url(#arwRM)"/>
+        <circle cx="${F1(cs[0])}" cy="${F1(cs[1])}" r="2.8" fill="#c2410c" stroke="#fff" stroke-width="1"/>`;
+    }
+  });
+
   v.feats.forEach(f => {
     const t = FT[f.type].split(' (')[0].split(' /')[0];
     if(f.type === 'pup') lab(outward(midOf('f' + f.n), -1, 18), '#' + f.n + ' ' + t + ' ' + F2(f.lenRaw) + ' ' + u, { size: 11.5 });
+    else if(f.R) lab(outward(midOf('f' + f.n), f.s * sgn, 22), `#${f.n} ${t} Δ ${F1(f.deg)}° · CL R ${lenStrCompact(f.R)} (${F2(f.odMult)}D)`, { fill: '#c2410c', weight: 800, size: 11.5, dir: f.s * sgn > 0 ? 1 : -1 });
     else lab(outward(midOf('f' + f.n), f.s * sgn, 22), '#' + f.n + ' ' + t + ' Δ ' + F1(f.deg) + '°', { fill: '#1d4ed8', weight: 800, dir: f.s * sgn > 0 ? 1 : -1 });
   });
   if(PIs){
@@ -2344,7 +2390,10 @@ function drawMultiSketch(){
   sb.hidden = false; sb.textContent = '1:1 True Scale · Multi-Feature'; sb.className = 'badge good';
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Multi-feature bend sketch">
-    <defs><radialGradient id="boreM" cx="38%" cy="38%" r="72%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></radialGradient></defs>
+    <defs>
+      <marker id="arwRM" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#c2410c"/></marker>
+      <radialGradient id="boreM" cx="38%" cy="38%" r="72%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></radialGradient>
+    </defs>
     <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>${gridSVG(W, H)}
     <path d="${pathAt(0)}" fill="none" stroke="#0f172a" stroke-opacity=".08" stroke-width="${F1(OD * sc + 6)}" transform="translate(4 7)" stroke-linejoin="round"/>
     ${bands}
@@ -2354,6 +2403,7 @@ function drawMultiSketch(){
     ${welds}
     <path d="${pathAt(0)}" fill="none" stroke="#dc2626" stroke-width="1.25" stroke-dasharray="8 3 2 3" opacity=".95"/>
     ${piSvg}
+    ${radSvg}
     ${labels}
   </svg>`;
 
