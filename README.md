@@ -22,7 +22,13 @@ A mobile-first, 100% offline-capable pipeline bend angle & centerline radius cal
    bash android/build-apk.sh
    ```
 
-### iPhone / iPad (Safari)
+### iPhone / iPad — Option A: 1-Tap Profile Installer (`.mobileconfig`)
+1. Open **[Bend-Angle-Calculator.mobileconfig](https://avalecourt.github.io/Bend-Angle-Calculator/releases/Bend-Angle-Calculator.mobileconfig)** in **Safari** on your iPhone.
+2. Tap **Allow** when Safari asks to download the configuration profile, then tap **Close**.
+3. Open iPhone **Settings** → tap **Profile Downloaded** (near the top) → **Install** → enter passcode → **Install**.
+4. **Bend Calc** appears immediately on your Home Screen as a full-screen standalone app (works offline after first open).
+
+### iPhone / iPad — Option B: Safari "Add to Home Screen"
 1. Open **https://avalecourt.github.io/Bend-Angle-Calculator/** in **Safari**.
 2. Tap the **Share** button (square with up-arrow).
 3. Tap **Add to Home Screen** → **Add**.
