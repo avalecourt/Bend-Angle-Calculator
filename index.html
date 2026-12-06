@@ -2628,8 +2628,21 @@ function bendJpeg(m){
   });
 }
 
-/* ── Native Mobile Share (iOS/Android Web Share API) + Desktop Save Fallback ── */
+/* ── Native Mobile Share (Android APK Bridge / iOS & Android Web Share API) + Desktop Save Fallback ── */
 async function shareOrSaveFile(blob, filename, mimeType, titleText){
+  // 0. Native Android APK bridge (saves to Downloads & opens Android Share Sheet)
+  if(window.AndroidBridge && typeof window.AndroidBridge.shareBase64 === 'function'){
+    try{
+      const b64 = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result || '').split(',')[1] || '');
+        r.onerror = () => rej(new Error('Read failed'));
+        r.readAsDataURL(blob);
+      });
+      window.AndroidBridge.shareBase64(b64, filename, mimeType, titleText || filename);
+      return 'shared';
+    }catch(e){}
+  }
   // 1. Try native iOS / Android Share Sheet with File (best mobile UX!)
   if(navigator.canShare && typeof File !== 'undefined'){
     try{
@@ -3088,6 +3101,7 @@ try{ (window.parent !== window ? window.parent : window.opener).postMessage({ ty
 
 /* ── Boot ── */
 (function boot(){
+  if(window.AndroidBridge && $('#installBtn')) $('#installBtn').hidden = true;
   try{ const sv = localStorage.getItem('agl_unit'); if(sv && U_DEF[sv]) UNIT = sv; }catch(e){}
   loadDraft();
   const d = $('#bDate');

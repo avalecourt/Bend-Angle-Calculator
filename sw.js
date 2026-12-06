@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agl-bend-calc-v3.8';
+const CACHE_NAME = 'agl-bend-calc-v3.9';
 const ASSETS = [
   './',
   './index.html',
