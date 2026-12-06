@@ -1695,6 +1695,97 @@ function clockInsetSVG(phiDeg, W){
   </g>`;
 }
 
+// ── Creaform 3D Mesh / CAD Metallic Pipe & Girth Weld Helpers (filter-free for crisp iOS/Android JPG export) ──
+function cadPipeRGB(n){
+  const nz = Math.sqrt(Math.max(0, 1 - n * n));
+  const d1 = Math.max(0, -0.50 * n + 0.866 * nz);
+  const spec = Math.pow(Math.max(0, -0.38 * n + 0.925 * nz), 34) * 0.58;
+  const sheen = Math.pow(d1, 4.5) * 0.15;
+  const sky = Math.max(0, -0.92 * n + 0.39 * nz) * 0.16;
+  const bounce = Math.pow(Math.max(0, 0.96 * n + 0.28 * nz), 3.6) * 0.24;
+  const fres = 0.80 + 0.20 * Math.pow(nz, 0.45);
+  const lit = (0.22 + 0.64 * d1 + sky + bounce + sheen) * fres;
+  const cl = x => Math.max(0, Math.min(255, Math.round(x)));
+  return `rgb(${cl(142 * lit + 245 * spec + 14 * bounce)},${cl(157 * lit + 250 * spec + 20 * bounce)},${cl(174 * lit + 255 * spec + 28 * bounce)})`;
+}
+
+function cadDefsSVG(p){
+  return `<linearGradient id="${p}Wall" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1"/><stop offset="22%" stop-color="#f1f5f9"/>
+      <stop offset="52%" stop-color="#94a3b8"/><stop offset="80%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="${p}Bore" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#090f1a"/><stop offset="35%" stop-color="#172234"/>
+      <stop offset="72%" stop-color="#33455e"/><stop offset="100%" stop-color="#586d87"/>
+    </linearGradient>
+    <linearGradient id="${p}Weld" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ded8cc"/><stop offset="24%" stop-color="#faf8f3"/>
+      <stop offset="48%" stop-color="#c3bab0"/><stop offset="76%" stop-color="#4e5563"/>
+      <stop offset="90%" stop-color="#3a404c"/><stop offset="100%" stop-color="#6b7280"/>
+    </linearGradient>`;
+}
+
+function cadEndFaceSVG(c, rotDeg, rx, ry, p){
+  const cx = F1(c[0]), cy = F1(c[1]);
+  const rix = rx * 0.77, riy = ry * 0.82;
+  return `<g transform="translate(${cx} ${cy}) rotate(${F1(rotDeg)})">
+    <ellipse cx="0" cy="0" rx="${F1(rx)}" ry="${F1(ry)}" fill="url(#${p}Wall)" stroke="#1e293b" stroke-width="1.25"/>
+    <ellipse cx="0" cy="0" rx="${F1(rx * 0.90)}" ry="${F1(ry * 0.91)}" fill="none" stroke="#f8fafc" stroke-width="0.65" stroke-opacity="0.52"/>
+    <ellipse cx="0" cy="0" rx="${F1(rix)}" ry="${F1(riy)}" fill="url(#${p}Bore)" stroke="#0f172a" stroke-width="0.85" stroke-opacity="0.78"/>
+    <path d="M${F1(-rix * 0.16)} ${F1(-riy * 0.78)} A${F1(rix * 0.72)} ${F1(riy * 0.78)} 0 0 1 ${F1(-rix * 0.16)} ${F1(riy * 0.78)}" fill="none" stroke="#94a3b8" stroke-width="0.6" stroke-opacity="0.22"/>
+  </g>`;
+}
+
+function cadMeshRingSVG(c, rotDeg, rx, ry){
+  return `<g transform="translate(${F1(c[0])} ${F1(c[1])}) rotate(${F1(rotDeg)})">
+    <path d="M-0.7 ${F1(-ry)} A${F1(rx)} ${F1(ry)} 0 0 1 -0.7 ${F1(ry)}" fill="none" stroke="#ffffff" stroke-width="0.55" stroke-opacity="0.18"/>
+    <path d="M0 ${F1(-ry)} A${F1(rx)} ${F1(ry)} 0 0 1 0 ${F1(ry)}" fill="none" stroke="#0f172a" stroke-width="0.6" stroke-opacity="0.14"/>
+  </g>`;
+}
+
+function cadWeldSVG(c, rotDeg, R, p){
+  const rx = Math.max(3.2, 0.22 * R);
+  const wH = Math.max(2.6, Math.min(4.8, 0.145 * R));
+  const cr = Math.max(1.8, Math.min(3.8, 0.085 * R));
+  const wAO = wH + 1.8;
+  const aoPath = `M${F1(-wAO)} ${F1(-R)} Q0 ${F1(-(R + cr * 0.7))} ${F1(wAO)} ${F1(-R)} A${F1(rx)} ${F1(R)} 0 0 1 ${F1(wAO)} ${F1(R)} Q0 ${F1(R + cr * 0.7)} ${F1(-wAO)} ${F1(R)} A${F1(rx)} ${F1(R)} 0 0 0 ${F1(-wAO)} ${F1(-R)} Z`;
+  const capPath = `M${F1(-wH)} ${F1(-R)} Q0 ${F1(-(R + cr))} ${F1(wH)} ${F1(-R)} A${F1(rx)} ${F1(R)} 0 0 1 ${F1(wH)} ${F1(R)} Q0 ${F1(R + cr)} ${F1(-wH)} ${F1(R)} A${F1(rx)} ${F1(R)} 0 0 0 ${F1(-wH)} ${F1(-R)} Z`;
+
+  // Specular ridge along lit upper-front half of raised weld crown
+  const hPts = [];
+  for(let k = 0; k <= 8; k++){
+    const a = -1.18 + (1.36 * k / 8);
+    hPts.push(`${F1(rx * Math.cos(a))} ${F1(R * Math.sin(a))}`);
+  }
+  const hiArc = 'M' + hPts.join(' L');
+
+  // Subtle curved overlapping TIG/SMAW weld bead ripples
+  const nRip = Math.max(7, Math.min(13, Math.round(R / 3.2)));
+  let ripples = '';
+  for(let k = 0; k < nRip; k++){
+    const a = -1.24 + (2.48 * k / (nRip - 1));
+    const xc = rx * Math.cos(a), yc = R * Math.sin(a);
+    const n = Math.sin(a);
+    const span = wH * 0.76;
+    const bow = Math.max(1.1, wH * 0.42);
+    const yOff = (R / nRip) * 0.36;
+    const darkOp = n < 0.2 ? 0.28 : 0.38;
+    const litOp = n < 0.15 ? 0.48 : 0.16;
+    ripples += `<path d="M${F1(xc - span)} ${F1(yc - yOff)} Q${F1(xc + bow)} ${F1(yc)} ${F1(xc - span)} ${F1(yc + yOff)}" fill="none" stroke="#1e293b" stroke-width="0.75" stroke-opacity="${darkOp}"/>
+      <path d="M${F1(xc - span + 0.7)} ${F1(yc - yOff * 0.85)} Q${F1(xc + bow + 0.6)} ${F1(yc)} ${F1(xc - span + 0.7)} ${F1(yc + yOff * 0.85)}" fill="none" stroke="#ffffff" stroke-width="0.6" stroke-opacity="${litOp}"/>`;
+  }
+
+  return `<g transform="translate(${F1(c[0])} ${F1(c[1])}) rotate(${F1(rotDeg)})">
+    <path d="${aoPath}" fill="#0f172a" fill-opacity="0.11"/>
+    <path d="M${F1(wH + 0.8)} ${F1(-R)} A${F1(rx)} ${F1(R)} 0 0 1 ${F1(wH + 0.8)} ${F1(R)}" fill="none" stroke="#0f172a" stroke-width="1.35" stroke-opacity="0.22"/>
+    <path d="${capPath}" fill="url(#${p}Weld)" stroke="#1e293b" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="${hiArc}" fill="none" stroke="#ffffff" stroke-width="1.25" stroke-opacity="0.46" stroke-linecap="round"/>
+    ${ripples}
+    <path d="M${F1(-wH + 0.6)} ${F1(-R * 0.96)} A${F1(rx)} ${F1(R * 0.96)} 0 0 1 ${F1(-wH + 0.6)} ${F1(R * 0.96)}" fill="none" stroke="#f8fafc" stroke-width="0.55" stroke-opacity="0.26"/>
+  </g>`;
+}
+
 function drawBendSketch(){
   const sk = $('#bSketch'), emp = $('#emptySketch'), sb = $('#scaleBadge');
   if(!BEND){
@@ -1711,19 +1802,36 @@ function drawBendSketch(){
   // Special case: Straight pipe (Δ ≈ 0°)
   if(v.deg < 0.05){
     sb.hidden = false; sb.textContent = 'Angle Shown to Scale'; sb.className = 'badge good';
-    const cy = 210, ph = 38;
+    const cy = 210, ph = 38, erx = Math.max(3.2, 0.22 * ph);
+    let sBands = '';
+    const sNB = 56, sBw = (2 * ph / sNB) + 0.6;
+    for(let i = 0; i < sNB; i++){
+      const n = -1 + (i + 0.5) * (2 / sNB);
+      const y = cy + n * ph;
+      sBands += `<line x1="84" y1="${F1(y)}" x2="556" y2="${F1(y)}" stroke="${cadPipeRGB(n)}" stroke-width="${F1(sBw)}"/>`;
+    }
+    let sMesh = '';
+    [-0.866, -0.50, 0.50, 0.866].forEach(n => {
+      sMesh += `<line x1="84" y1="${F1(cy + n * ph)}" x2="556" y2="${F1(cy + n * ph)}" stroke="${n < 0 ? '#ffffff' : '#0f172a'}" stroke-width="0.55" stroke-opacity="${n === -0.50 ? '0.22' : '0.11'}"/>`;
+    });
+    [147, 265, 320, 375, 493].forEach(rxPos => { sMesh += cadMeshRingSVG([rxPos, cy], 0, erx, ph); });
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Straight pipe sketch">
+      <defs>${cadDefsSVG('st')}</defs>
       <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>${gridSVG(W,H)}
-      <line x1="80" y1="${cy+7}" x2="560" y2="${cy+7}" stroke="#0f172a" stroke-opacity=".10" stroke-width="${ph*2+4}"/>
-      <rect x="80" y="${cy-ph}" width="480" height="${ph*2}" fill="#94a3b8" stroke="#1e293b" stroke-width="1.6"/>
-      <rect x="80" y="${cy-ph+8}" width="480" height="${ph*0.42}" fill="#e2e8f0" opacity=".7"/>
-      <line x1="210" y1="${cy-ph-5}" x2="210" y2="${cy+ph+5}" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
-      <line x1="430" y1="${cy-ph-5}" x2="430" y2="${cy+ph+5}" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+      <line x1="84" y1="${cy+7}" x2="556" y2="${cy+7}" stroke="#0f172a" stroke-opacity=".07" stroke-width="${ph*2+8}"/>
+      <line x1="84" y1="${cy+5}" x2="556" y2="${cy+5}" stroke="#0f172a" stroke-opacity=".06" stroke-width="${ph*2+2}"/>
+      ${sBands}
+      ${sMesh}
+      <line x1="84" y1="${cy-ph}" x2="556" y2="${cy-ph}" stroke="#1e293b" stroke-width="1.35"/>
+      <line x1="84" y1="${cy+ph}" x2="556" y2="${cy+ph}" stroke="#1e293b" stroke-width="1.35"/>
+      ${cadEndFaceSVG([84, cy], 0, erx, ph, 'st')}${cadEndFaceSVG([556, cy], 0, erx, ph, 'st')}
+      ${cadWeldSVG([210, cy], 0, ph, 'st')}${cadWeldSVG([430, cy], 0, ph, 'st')}
       <line x1="55" y1="${cy}" x2="585" y2="${cy}" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="8 4 2 4"/>
-      <text x="210" y="${cy+ph+22}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" ${halo}>GW</text>
-      <text x="430" y="${cy+ph+22}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" ${halo}>GW</text>
+      <text x="210" y="${cy+ph+24}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" ${halo}>GW</text>
+      <text x="430" y="${cy+ph+24}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" ${halo}>GW</text>
       <text x="320" y="${cy-ph-22}" text-anchor="middle" font-size="15" font-weight="800" fill="#15803d" ${halo}>Bend Δ = 0.0° (Straight Pipe)</text>
-      <text x="320" y="${cy+ph+44}" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" ${halo}>Outside Arc = Inside Arc = ${F2(v.outerRaw)} ${esc(u)}</text>
+      <text x="320" y="${cy+ph+46}" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" ${halo}>Outside Arc = Inside Arc = ${F2(v.outerRaw)} ${esc(u)}</text>
+      <text x="${W - 10}" y="${H - 9}" text-anchor="end" font-size="10" font-weight="700" fill="#64748b">Angle Shown to Scale</text>
     </svg>`;
     renderSketchShell(sk, mm, 'CALCULATED BEND ANGLE', svg, singlePanel(v));
     return;
@@ -1817,33 +1925,42 @@ function drawBendSketch(){
     return `M${F1(a[0])} ${F1(a[1])} L${F1(b[0])} ${F1(b[1])} ${arcSeg(L.r, 0, th)} L${F1(f[0])} ${F1(f[1])}`;
   };
 
-  // Shaded cylindrical metallic steel pipe body (28 bands, lit from upper-front)
-  const NB = 28, bw = (2 * h / NB) * sc + 0.9;
+  // Seamless 3-point studio CAD metallic pipe body (60 cylindrical bands)
+  const NB = 60, bw = (2 * h / NB) * sc + 0.72;
   let bands = '';
   for(let i = 0; i < NB; i++){
     const o = -h + (i + 0.5) * (2 * h / NB);
     const n = (sgn * o) / h;
-    const nz = Math.sqrt(Math.max(0, 1 - n * n));
-    const dot = Math.max(0, -0.42 * n + 0.91 * nz);
-    const spec = Math.pow(dot, 24) * 0.52;
-    const amb = 0.34 + 0.66 * dot;
-    const ch = base => Math.round(Math.min(255, base * amb + 255 * spec));
-    bands += `<path d="${pathAt(o)}" fill="none" stroke="rgb(${ch(134)},${ch(149)},${ch(165)})" stroke-width="${F1(bw)}"/>`;
+    bands += `<path d="${pathAt(o)}" fill="none" stroke="${cadPipeRGB(n)}" stroke-width="${F1(bw)}"/>`;
   }
 
-  // Open pipe cut end faces
-  const endA = T(leg(0).a), endB = T(leg(0).f);
-  const erx = Math.max(3, 0.24 * h * sc), ery = h * sc;
-  const endFace = (c, rot) => `<g transform="rotate(${F1(rot)} ${F1(c[0])} ${F1(c[1])})">
-    <ellipse cx="${F1(c[0])}" cy="${F1(c[1])}" rx="${F1(erx)}" ry="${F1(ery)}" fill="#94a3b8" stroke="#1e293b" stroke-width="1.3"/>
-    <ellipse cx="${F1(c[0])}" cy="${F1(c[1])}" rx="${F1(erx * 0.78)}" ry="${F1(ery * 0.85)}" fill="url(#boreGrad)"/></g>`;
+  // Subtle Creaform 3D / CAD iso-parametric surface mesh contours (longitudinal generators + 3D cross-section rings)
+  const erx = Math.max(3.2, 0.22 * h * sc), ery = h * sc;
+  let meshSvg = '';
+  [-0.866, -0.50, 0.50, 0.866].forEach(n => {
+    const o = sgn * n * h;
+    const isSpec = n === -0.50;
+    meshSvg += `<path d="${pathAt(o)}" fill="none" stroke="${n < 0 ? '#ffffff' : '#0f172a'}" stroke-width="0.55" stroke-opacity="${isSpec ? '0.24' : '0.10'}"/>`;
+  });
+  // Circumferential 3D cross-section contour rings along the elbow & tangent legs
+  const nRings = Math.max(2, Math.min(9, Math.round(thD / 14) - 1));
+  for(let k = 1; k <= nRings; k++){
+    const b = th * k / (nRings + 1);
+    meshSvg += cadMeshRingSVG(T(Pm(Rc, b)), -sgn * b * R2D, erx, ery);
+  }
+  if(!LinBreak && Lin * sc > 34) meshSvg += cadMeshRingSVG(T([-Lin * 0.52, 0]), 0, erx, ery);
+  if(!LoutBreak && Lout * sc > 34){
+    const e0 = Pm(Rc, th);
+    meshSvg += cadMeshRingSVG(T([e0[0] + Lout * 0.52 * cs, e0[1] - sgn * Lout * 0.52 * sn]), -sgn * thD, erx, ery);
+  }
 
-  // Girth welds at both ends of the elbow
-  const wW = Math.max(4.5, 0.16 * h * sc);
-  const weld = (p, q) => `<line x1="${F1(p[0])}" y1="${F1(p[1])}" x2="${F1(q[0])}" y2="${F1(q[1])}" stroke="#1e293b" stroke-width="${F1(wW + 1.4)}" stroke-linecap="round"/>
-    <line x1="${F1(p[0])}" y1="${F1(p[1])}" x2="${F1(q[0])}" y2="${F1(q[1])}" stroke="#f59e0b" stroke-width="${F1(wW * 0.52)}" stroke-linecap="round"/>`;
-  const w1a = T([0, -1.1 * h]), w1b = T([0, 1.1 * h]);
-  const w2a = T(Pm(Rc - 1.1 * h, th)), w2b = T(Pm(Rc + 1.1 * h, th));
+  // Precision machined / beveled 3D pipe cut ends
+  const endA = T(leg(0).a), endB = T(leg(0).f);
+  const endFacesSvg = cadEndFaceSVG(endA, 0, erx, ery, 'b') + cadEndFaceSVG(endB, -sgn * thD, erx, ery, 'b');
+
+  // Realistic 3D raised metallic girth welds wrapping around pipe circumference at GW 1 & GW 2
+  const gw1C = T([0, 0]), gw2C = T(Pm(Rc, th));
+  const weldsSvg = cadWeldSVG(gw1C, 0, ery, 'b') + cadWeldSVG(gw2C, -sgn * thD, ery, 'b');
 
   // Optional CAD break symbols if straight legs were capped
   let breaksSvg = '';
@@ -1862,8 +1979,8 @@ function drawBendSketch(){
     breaksSvg += drawBreak([e0[0] + Lout * 0.55 * cs, e0[1] - sgn * Lout * 0.55 * sn], th);
   }
 
-  // Outer & Inner GW-to-GW dimension arcs
-  const gapModel = 14 / sc;
+  // Outside & Inside GW-to-GW dimension arcs
+  const gapModel = 15 / sc;
   const rDo = Rc + h + gapModel;
   const rDi = Rc - h - gapModel;
   const showInnerDimArc = (Rc - h) * sc > 24 && rDi > 0.22;
@@ -1876,12 +1993,12 @@ function drawBendSketch(){
     return `<line x1="${F1(a[0])}" y1="${F1(a[1])}" x2="${F1(e[0])}" y2="${F1(e[1])}" stroke="#475569" stroke-width="0.95" stroke-dasharray="3 2"/>`;
   };
   let dimSvg = '';
-  // Outer arc dimension (always visible)
-  dimSvg += extLine(Rc + 1.12 * h, rDo + 5 / sc, 0) + extLine(Rc + 1.12 * h, rDo + 5 / sc, th);
+  // Outside Arc dimension (always visible)
+  dimSvg += extLine(Rc + 1.15 * h, rDo + 5 / sc, 0) + extLine(Rc + 1.15 * h, rDo + 5 / sc, th);
   dimSvg += `<path d="${dimArcPath(rDo)}" fill="none" stroke="#0f2942" stroke-width="1.35" marker-start="url(#arw)" marker-end="url(#arw)"/>`;
-  // Inner arc dimension (arc when space permits)
+  // Inside Arc dimension (arc when space permits)
   if(showInnerDimArc){
-    dimSvg += extLine(Rc - 1.12 * h, Math.max(0.05, rDi - 5 / sc), 0) + extLine(Rc - 1.12 * h, Math.max(0.05, rDi - 5 / sc), th);
+    dimSvg += extLine(Rc - 1.15 * h, Math.max(0.05, rDi - 5 / sc), 0) + extLine(Rc - 1.15 * h, Math.max(0.05, rDi - 5 / sc), th);
     dimSvg += `<path d="${dimArcPath(rDi)}" fill="none" stroke="#1d4ed8" stroke-width="1.25" marker-start="url(#arwB)" marker-end="url(#arwB)"/>`;
   }
 
@@ -1970,7 +2087,7 @@ function drawBendSketch(){
   if(showO) taken.push([Os[0] - 8, Os[1] - 8, Os[0] + 8, Os[1] + 8]);
 
   // Reserve GW tags
-  const gwPos = b => T(Pm(Rc + h + 28 / sc, b));
+  const gwPos = b => T(Pm(Rc + h + 34 / sc, b));
   [0, th].forEach(b => { const q = gwPos(b); taken.push([q[0] - 12, q[1] - 8, q[0] + 12, q[1] + 6]); });
 
   const place = (p0, dirs, dists, t, anchor, piR, sz = 12) => {
@@ -2089,23 +2206,24 @@ function drawBendSketch(){
       <marker id="arw" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#0f2942"/></marker>
       <marker id="arwB" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#1d4ed8"/></marker>
       <marker id="arwR" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#c2410c"/></marker>
-      <radialGradient id="boreGrad" cx="38%" cy="38%" r="72%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></radialGradient>
+      ${cadDefsSVG('b')}
     </defs>
     <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
     ${gridSVG(W, H)}
     <!-- Soft layered ground shadow (no SVG filter — 100% crisp on iOS & Android export) -->
     <path d="${pathAt(0)}" fill="none" stroke="#0f172a" stroke-opacity=".07" stroke-width="${F1(2 * h * sc + 8)}" transform="translate(4 7)"/>
     <path d="${pathAt(0)}" fill="none" stroke="#0f172a" stroke-opacity=".06" stroke-width="${F1(2 * h * sc + 2)}" transform="translate(3 5)"/>
-    <!-- Shaded steel pipe body -->
+    <!-- Shaded 3-point studio CAD steel pipe body + subtle Creaform 3D surface contours -->
     ${bands}
-    <path d="${pathAt(-h)}" fill="none" stroke="#1e293b" stroke-width="1.5"/>
-    <path d="${pathAt(h)}" fill="none" stroke="#1e293b" stroke-width="1.5"/>
-    ${endFace(endA, 0)}${endFace(endB, -sgn * thD)}
+    ${meshSvg}
+    <path d="${pathAt(-h)}" fill="none" stroke="#1e293b" stroke-width="1.35"/>
+    <path d="${pathAt(h)}" fill="none" stroke="#1e293b" stroke-width="1.35"/>
+    ${endFacesSvg}
     ${breaksSvg}
-    <!-- Girth welds -->
-    ${weld(w1a, w1b)}${weld(w2a, w2b)}
+    <!-- 3D raised metallic girth welds -->
+    ${weldsSvg}
     ${gwTag(0)}${gwTag(th)}
-    <!-- Outer & Inner GW-to-GW arc dimensions -->
+    <!-- Outside & Inside GW-to-GW arc dimensions -->
     ${dimSvg}
     <!-- Centerline -->
     <path d="${pathAt(0)}" fill="none" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="8 3 2 3" opacity=".95"/>
@@ -2285,30 +2403,18 @@ function drawMultiSketch(){
   }).filter(Boolean).join(' L');
 
   let bands = '';
-  const NB = 24, bw = (OD / NB) * sc + 0.9;
+  const NB = 48, bw = (OD / NB) * sc + 0.72;
   for(let i = 0; i < NB; i++){
-    const o = -h + (i + 0.5) * (OD / NB), n = -o / h, nz = Math.sqrt(Math.max(0, 1 - n * n));
-    const dot = Math.max(0, -0.42 * n + 0.91 * nz), spec = Math.pow(dot, 24) * 0.52, amb = 0.34 + 0.66 * dot;
-    const ch = b => Math.round(Math.min(255, b * amb + 255 * spec));
-    bands += `<path d="${pathAt(o)}" fill="none" stroke="rgb(${ch(134)},${ch(149)},${ch(165)})" stroke-width="${F1(bw)}" stroke-linejoin="round"/>`;
+    const o = -h + (i + 0.5) * (OD / NB), n = -o / h;
+    bands += `<path d="${pathAt(o)}" fill="none" stroke="${cadPipeRGB(n)}" stroke-width="${F1(bw)}" stroke-linejoin="round"/>`;
   }
 
-  const wW = Math.max(4.5, 0.085 * OD * sc);
-  const weldAt = m => {
-    const a = T(off(m, 1.1 * h)), b = T(off(m, -1.1 * h));
-    return `<line x1="${F1(a[0])}" y1="${F1(a[1])}" x2="${F1(b[0])}" y2="${F1(b[1])}" stroke="#1e293b" stroke-width="${F1(wW + 1.4)}" stroke-linecap="round"/>
-      <line x1="${F1(a[0])}" y1="${F1(a[1])}" x2="${F1(b[0])}" y2="${F1(b[1])}" stroke="#f59e0b" stroke-width="${F1(wW * 0.52)}" stroke-linecap="round"/>`;
-  };
+  const weldAt = m => cadWeldSVG(T(m.p), -m.hd * R2D, h * sc, 'm');
   const joints = [marks.before1];
   v.feats.forEach(f => { const e = marks['f' + f.n + (f.type === 'miter' && f.len ? 'b' : '') + '1']; if(e) joints.push(e); });
   const welds = joints.map(weldAt).join('');
 
-  const endFace = m => {
-    const c = T(m.p), rot = -m.hd * R2D, rx = Math.max(3, 0.14 * OD * sc), ry = h * sc;
-    return `<g transform="rotate(${F1(rot)} ${F1(c[0])} ${F1(c[1])})">
-      <ellipse cx="${F1(c[0])}" cy="${F1(c[1])}" rx="${F1(rx)}" ry="${F1(ry)}" fill="#94a3b8" stroke="#1e293b" stroke-width="1.3"/>
-      <ellipse cx="${F1(c[0])}" cy="${F1(c[1])}" rx="${F1(rx * 0.78)}" ry="${F1(ry * 0.85)}" fill="url(#boreM)"/></g>`;
-  };
+  const endFace = m => cadEndFaceSVG(T(m.p), -m.hd * R2D, Math.max(3.2, 0.22 * h * sc), h * sc, 'm');
 
   // Combined PI
   const A0 = marks.before0, B1 = marks.after1;
@@ -2389,7 +2495,7 @@ function drawMultiSketch(){
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Multi-feature bend sketch">
     <defs>
       <marker id="arwRM" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1.2 L9.5 5 L0 8.8 z" fill="#c2410c"/></marker>
-      <radialGradient id="boreM" cx="38%" cy="38%" r="72%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></radialGradient>
+      ${cadDefsSVG('m')}
     </defs>
     <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>${gridSVG(W, H)}
     <path d="${pathAt(0)}" fill="none" stroke="#0f172a" stroke-opacity=".08" stroke-width="${F1(OD * sc + 6)}" transform="translate(4 7)" stroke-linejoin="round"/>
